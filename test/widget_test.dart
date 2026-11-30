@@ -14,7 +14,12 @@ void main() {
   setUp(() => layanan = LayananMemori());
 
   // Helper: pump aplikasi dan navigasi ke halaman Menu
-  Future<void> pumpAplikasi(WidgetTester tester) async {
+  // Minggu 12: layar ponsel yang tinggi, supaya kartu panduan alur di Menu
+  // tidak mendorong daftar menu keluar layar uji.
+  Future<void> pumpAplikasi(WidgetTester tester, {Size ukuran = const Size(420, 1400)}) async {
+    tester.view.physicalSize = ukuran;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(EsTehApp(layanan: layanan, halamanAwal: const HalamanUtama()));
     await tester.pumpAndSettle();
   }
@@ -284,16 +289,12 @@ void main() {
   group('Minggu 11 — aksi Ubah & Hapus di Laporan', () {
     // Layar tinggi agar seluruh isi Laporan terbangun tanpa digulir
     Future<void> bukaLaporanDenganSatuPenjualan(WidgetTester tester) async {
-      tester.view.physicalSize = const Size(1200, 2400);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-
       await layanan.simpanPenjualan(
         keranjang: {'menu1': 2},
         gula: {'menu1': 'Normal'},
         daftarMenu: layanan.menuSaatIni,
       );
-      await pumpAplikasi(tester);
+      await pumpAplikasi(tester, ukuran: const Size(1200, 2400));
       await tester.tap(find.text('Laporan').last);
       await tester.pumpAndSettle();
     }

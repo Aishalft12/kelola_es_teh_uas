@@ -382,6 +382,50 @@ Rules kepemilikan ter-publish; hapus oleh akun lain ditolak di Rules Playground:
 
 ![Penghapusan milik akun lain ditolak](screenshots/crud-akun-lain-ditolak.png)
 
+## Alur Bisnis Inti (Minggu 12)
+
+Minggu ini tidak menambah fitur baru, tetapi **menyambungkan halaman** menjadi satu alur yang
+selesai dari awal sampai akhir, konsisten di ponsel dan web dari satu basis kode.
+
+### Peta Alur
+
+| # | Layar | Aksi pengguna | Data | Umpan balik |
+|---|---|---|---|---|
+| 1 | Menu (beranda) | Baca panduan langkah, tekan **Mulai Catat Penjualan** | `menu` (stream) | Pindah ke tab Penjualan |
+| 2 | Penjualan | Atur jumlah (+/−) dan tingkat gula | `menu`, `bahan` (stream) | Total, biaya bahan, dan laba kotor langsung terhitung |
+| 3 | Penjualan | Tekan **Simpan Penjualan** | `penjualan` dibuat, `bahan.stok` berkurang (transaction) | Berhasil: SnackBar hijau. Gagal (stok kurang): SnackBar merah, **tetap di Penjualan** |
+| 4 | Laporan (riwayat) | — (otomatis dibuka setelah simpan berhasil) | `penjualan` milik pengguna (stream) | Penjualan baru langsung tampil di Rincian |
+| 5 | Laporan → Ubah/Hapus | ⋮ → Ubah (halaman Penjualan mode ubah) atau Hapus (dialog) | `update()` / `delete()` | Daftar dan stok terbarui tanpa refresh |
+
+### Menyambung Halaman
+
+- **Satu pemilik keadaan tab:** hanya `HalamanUtama` yang mengubah tab (`_pindahKe`).
+- **Halaman anak melapor, bukan memaksa:** `MenuResepPage(onMulaiPenjualan:)` dan
+  `PenjualanPage(onPenjualanTersimpan:)` hanya memanggil callback; `HalamanUtama` yang memindahkan tab.
+- **Periksa hasil dulu:** `onPenjualanTersimpan` dipanggil hanya bila `hasil.berhasil == true`,
+  sehingga jalur gagal tidak berpindah tab.
+- **Satu sumber kebenaran:** Menu, Penjualan, Stok, dan Laporan membaca stream dari layanan yang
+  sama (`LayananScope`); tidak ada salinan daftar di halaman.
+- **Konsisten mobile & web:** breakpoint 600 px (NavigationBar ↔ NavigationRail) dan widget
+  `LebarKonten` (maks. 900 px) dipakai di HalamanUtama, Penjualan (mode ubah), Resep, dan Tambah Menu.
+
+### Tabel Uji Alur
+
+| # | Kasus uji alur | Hasil yang diharapkan | Hasil nyata |
+|---|---|---|---|
+| 1 | Alur penuh: Menu → Mulai → 2 × Es Teh Manis → Simpan | Otomatis ke Laporan, penjualan baru tampil | U12_1 |
+| 2 | Layar lebar (≥ 600 px) | NavigationRail aktif, isi ≤ 900 px, alur tetap berhasil | U12_2 |
+| 3 | Jalur gagal: stok tidak cukup | Pesan merah, tetap di Penjualan, tab tidak berpindah | U12_3 |
+| 4 | Ubah lalu hapus dari Laporan | Daftar terbarui tanpa refresh | U12_4 |
+| 5 | Dua ukuran layar bergantian | Isi, tab aktif, dan angka stok sama | U12_5 |
+
+Kelima kasus juga diuji otomatis di `test/alur_inti_test.dart`.
+
+### Bukti: Ponsel dan Web
+
+![Alur di ukuran ponsel](screenshots/alur-ponsel.png)
+![Alur di ukuran web](screenshots/alur-web.png)
+
 ## Struktur Folder
 
 ```
@@ -412,7 +456,9 @@ lib/
 └── widgets/
     ├── keadaan_kosong.dart         # Widget keadaan kosong (ikon + pesan)
     ├── tombol_keluar.dart          # Tombol Keluar di AppBar (Minggu 9)
-    └── keadaan_stream.dart         # Tampilan memuat / gagal untuk StreamBuilder (Minggu 10)
+    ├── keadaan_stream.dart         # Tampilan memuat / gagal untuk StreamBuilder (Minggu 10)
+    ├── lebar_konten.dart           # Batas lebar isi maks. 900 px (Minggu 12)
+    └── panduan_alur.dart           # Panduan langkah alur di halaman Menu (Minggu 12)
     └── status_badge.dart           # Badge Aman/Menipis/Habis
 
 screenshots/                        # Screenshot aplikasi yang berjalan
@@ -477,7 +523,12 @@ File: `test/login_test.dart` — 9 kasus (termasuk nama lengkap wajib saat Dafta
 - Widget: Hapus → Batal (data tetap), Hapus → konfirmasi (data hilang), Ubah membuka halaman
   yang sama dengan data lama, status Dikunci membuat menu nonaktif.
 
-Total: **40 tes** (`flutter test`).
+### Tes Alur (Minggu 12)
+File: `test/alur_inti_test.dart` — 5 kasus: alur penuh di ukuran ponsel, alur di layar lebar
+(NavigationRail, isi ≤ 900 px), jalur gagal stok kurang, ubah lalu hapus dari Laporan, dan dua
+ukuran layar bergantian.
+
+Total: **45 tes** (`flutter test`).
 
 ## Style Guide
 
@@ -537,3 +588,7 @@ flutter test
   - Ubah penjualan (halaman yang sama, mode ubah) dan hapus lewat dialog konfirmasi
   - Hanya pemilik dan hanya status Tercatat; Rules kepemilikan ter-publish
   - Stok bahan disesuaikan saat ubah dan dikembalikan saat hapus (transaction)
+- Minggu 12: Alur bisnis inti
+  - Menu → Penjualan → Simpan → otomatis ke Laporan → Ubah/Hapus
+  - HalamanUtama satu-satunya pemilik tab; halaman anak melapor lewat callback
+  - Satu sumber data untuk semua layar; konsisten ponsel & web (600 px, maks. 900 px)
