@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:es_teh_app/data/data_simulasi.dart';
 import 'package:es_teh_app/main.dart';
 import 'package:es_teh_app/pages/halaman_utama.dart';
 import 'package:es_teh_app/services/layanan_memori.dart';
@@ -124,6 +125,28 @@ void main() {
     expect(find.text('Rp 15.000 • Tercatat • diubah'), findsNothing);
     expect(find.text('Belum ada penjualan\npada periode ini.'), findsOneWidget);
     expect(layanan.semuaPenjualan, isEmpty);
+  });
+
+  testWidgets('Tahap A2 — pilih QRIS di Penjualan, Laporan memisah total Tunai & QRIS', (tester) async {
+    await buka(tester, ukuranPonsel);
+    // Transaksi 1: Tunai (bawaan)
+    await mulaiDariMenu(tester);
+    await tambahGelas(tester, 'Es Teh Manis', 1);
+    await simpanPenjualan(tester);
+    // Transaksi 2: QRIS (tutup SnackBar dulu agar tidak menutupi tombol navigasi)
+    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first).removeCurrentSnackBar();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Penjualan').last);
+    await tester.pumpAndSettle();
+    await tambahGelas(tester, 'Es Teh Susu', 1);
+    await tester.tap(find.text('QRIS'));
+    await tester.pump();
+    await simpanPenjualan(tester);
+
+    expect(layanan.semuaPenjualan.map((p) => p.metodeBayar), [metodeTunai, metodeQris]);
+    expect(find.text('Tunai Rp 5.000'), findsOneWidget);
+    expect(find.text('QRIS Rp 7.000'), findsOneWidget);
+    expect(find.text('Rp 12.000'), findsWidgets); // total keduanya
   });
 
   testWidgets('Alur 5 — dua ukuran layar bergantian: data dan tab tetap sama', (tester) async {

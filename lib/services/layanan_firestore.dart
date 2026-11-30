@@ -188,6 +188,7 @@ class LayananFirestore implements LayananEsTeh {
     required Map<String, int> keranjang,
     required Map<String, String> gula,
     required List<Menu> daftarMenu,
+    String metodeBayar = metodeTunai,
   }) async {
     final user = _auth.currentUser;
     if (user == null) return const HasilSimpan(false, 'Sesi berakhir. Silakan masuk kembali.');
@@ -210,6 +211,7 @@ class LayananFirestore implements LayananEsTeh {
           daftarMenu: daftarMenu,
           daftarBahan: bahanTerbaru,
           idPengguna: user.uid,
+          metodeBayar: metodeBayar,
         );
         final rencana = hasil.rencana;
         if (rencana == null) return HasilSimpan(false, hasil.pesanGagal!);
@@ -255,6 +257,7 @@ class LayananFirestore implements LayananEsTeh {
     required Map<String, int> keranjang,
     required Map<String, String> gula,
     required List<Menu> daftarMenu,
+    String? metodeBayar,
   }) async {
     final user = _auth.currentUser;
     if (user == null) return const HasilSimpan(false, 'Sesi berakhir. Silakan masuk kembali.');
@@ -282,6 +285,7 @@ class LayananFirestore implements LayananEsTeh {
           gula: gula,
           daftarMenu: daftarMenu,
           daftarBahan: bahanTerbaru,
+          metodeBayar: metodeBayar,
         );
         final rencana = hasil.rencana;
         if (rencana == null) return HasilSimpan(false, hasil.pesanGagal!);
@@ -295,6 +299,7 @@ class LayananFirestore implements LayananEsTeh {
           'total': baru.total,
           'biaya_bahan': baru.totalBiayaBahan,
           'laba_kotor': baru.labaKotor,
+          'metode_bayar': baru.metodeBayar,
           'diubah_pada': FieldValue.serverTimestamp(),
         });
         return HasilSimpan(true, 'Perubahan tersimpan — Total ${formatRupiah(baru.total)}');

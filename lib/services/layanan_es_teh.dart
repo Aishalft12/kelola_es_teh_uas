@@ -48,6 +48,7 @@ abstract class LayananEsTeh {
     required Map<String, int> keranjang,
     required Map<String, String> gula,
     required List<Menu> daftarMenu,
+    String metodeBayar = metodeTunai,
   });
 
   /// Minggu 11 — ubah penjualan milik sendiri yang masih Tercatat.
@@ -59,6 +60,7 @@ abstract class LayananEsTeh {
     required Map<String, int> keranjang,
     required Map<String, String> gula,
     required List<Menu> daftarMenu,
+    String? metodeBayar,
   });
 
   /// Minggu 11 — hapus (batalkan) penjualan milik sendiri yang masih

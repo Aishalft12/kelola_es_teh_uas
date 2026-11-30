@@ -32,6 +32,46 @@ void main() {
     expect(teksTakaranResep(resep[0], const []), '5 per gelas');
   });
 
+  group('Tahap A2 — metode bayar Tunai / QRIS', () {
+    test('Disimpan di data transaksi; bawaan Tunai', () async {
+      final l = LayananMemori();
+      await l.simpanPenjualan(keranjang: {'menu1': 1}, gula: {}, daftarMenu: menuAwal);
+      await l.simpanPenjualan(
+          keranjang: {'menu1': 2}, gula: {}, daftarMenu: menuAwal, metodeBayar: metodeQris);
+      expect(l.semuaPenjualan.map((p) => p.metodeBayar), [metodeTunai, metodeQris]);
+      expect(l.semuaPenjualan.last.toMap()['metode_bayar'], 'QRIS');
+    });
+
+    test('Dokumen lama tanpa metode_bayar dibaca sebagai Tunai', () {
+      final p = Penjualan.fromMap('lama', {'total': 5000, 'items': []}, tanggal: DateTime(2026));
+      expect(p.metodeBayar, metodeTunai);
+    });
+
+    test('Total per metode untuk Laporan', () {
+      Penjualan jual(int total, String metode) =>
+          Penjualan(tanggal: DateTime(2026), items: const [], total: total, metodeBayar: metode);
+      final hasil = totalPerMetodeBayar([
+        jual(5000, metodeTunai),
+        jual(7000, metodeQris),
+        jual(8000, metodeTunai),
+      ]);
+      expect(hasil, {metodeTunai: 13000, metodeQris: 7000});
+      // Tanpa penjualan: keduanya tetap tampil 0
+      expect(totalPerMetodeBayar(const []), {metodeTunai: 0, metodeQris: 0});
+    });
+
+    test('Ubah penjualan bisa mengganti metode; tidak diisi = tetap', () async {
+      final l = LayananMemori();
+      await l.simpanPenjualan(keranjang: {'menu1': 1}, gula: {}, daftarMenu: menuAwal);
+      final id = l.semuaPenjualan.single.id;
+      await l.ubahPenjualan(
+          idPenjualan: id, keranjang: {'menu1': 1}, gula: {}, daftarMenu: menuAwal, metodeBayar: metodeQris);
+      expect(l.semuaPenjualan.single.metodeBayar, metodeQris);
+      await l.ubahPenjualan(idPenjualan: id, keranjang: {'menu1': 2}, gula: {}, daftarMenu: menuAwal);
+      expect(l.semuaPenjualan.single.metodeBayar, metodeQris);
+    });
+  });
+
   test('Model menu & penjualan bolak-balik toMap/fromMap tanpa kehilangan data', () {
     final m = menu('menu1');
     final kembali = Menu.fromMap(m.id, m.toMap());

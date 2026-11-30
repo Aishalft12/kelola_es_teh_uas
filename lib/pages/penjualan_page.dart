@@ -25,7 +25,11 @@ class PenjualanPage extends StatefulWidget {
   /// kurang), callback tidak dipanggil dan pengguna tetap di halaman ini.
   final VoidCallback? onPenjualanTersimpan;
 
-  const PenjualanPage({super.key, this.penjualanAwal, this.onPenjualanTersimpan});
+  const PenjualanPage({
+    super.key,
+    this.penjualanAwal,
+    this.onPenjualanTersimpan,
+  });
 
   @override
   State<PenjualanPage> createState() => _PenjualanPageState();
@@ -36,6 +40,8 @@ class _PenjualanPageState extends State<PenjualanPage> {
   final Map<String, int> _jumlahDipilih = {};
   // Map menuId -> tingkat gula
   final Map<String, String> _gulaDipilih = {};
+  // Tahap A2: metode bayar transaksi ini
+  String _metodeBayar = metodeTunai;
 
   Stream<List<Menu>>? _streamMenu;
   Stream<List<Bahan>>? _streamBahan;
@@ -51,6 +57,7 @@ class _PenjualanPageState extends State<PenjualanPage> {
     if (awal != null) {
       _jumlahDipilih.addAll(awal.keranjang);
       _gulaDipilih.addAll(awal.gula);
+      _metodeBayar = awal.metodeBayar;
     }
   }
 
@@ -95,12 +102,14 @@ class _PenjualanPageState extends State<PenjualanPage> {
         keranjang: Map.of(_jumlahDipilih),
         gula: Map.of(_gulaDipilih),
         daftarMenu: daftarMenu,
+        metodeBayar: _metodeBayar,
       );
     } else {
       hasil = await layanan.simpanPenjualan(
         keranjang: Map.of(_jumlahDipilih),
         gula: Map.of(_gulaDipilih),
         daftarMenu: daftarMenu,
+        metodeBayar: _metodeBayar,
       );
     }
     if (!mounted) return;
@@ -123,6 +132,7 @@ class _PenjualanPageState extends State<PenjualanPage> {
       if (hasil.berhasil) {
         _jumlahDipilih.clear();
         _gulaDipilih.clear();
+        _metodeBayar = metodeTunai;
       }
     });
 
@@ -139,21 +149,25 @@ class _PenjualanPageState extends State<PenjualanPage> {
       ),
       body: LebarKonten(
         child: StreamBuilder<List<Menu>>(
-        stream: _streamMenu,
-        builder: (context, snapMenu) {
-          return StreamBuilder<List<Bahan>>(
-            stream: _streamBahan,
-            builder: (context, snapBahan) {
-              final menunggu = (snapMenu.connectionState == ConnectionState.waiting && !snapMenu.hasData) ||
-                  (snapBahan.connectionState == ConnectionState.waiting && !snapBahan.hasData);
-              if (menunggu) return const MemuatData();
-              if (snapMenu.hasError || snapBahan.hasError) return const GagalMemuat();
-              final daftarMenu = snapMenu.data ?? const <Menu>[];
-              final daftarBahan = snapBahan.data ?? const <Bahan>[];
-              return _isi(daftarMenu, daftarBahan);
-            },
-          );
-        },
+          stream: _streamMenu,
+          builder: (context, snapMenu) {
+            return StreamBuilder<List<Bahan>>(
+              stream: _streamBahan,
+              builder: (context, snapBahan) {
+                final menunggu =
+                    (snapMenu.connectionState == ConnectionState.waiting &&
+                        !snapMenu.hasData) ||
+                    (snapBahan.connectionState == ConnectionState.waiting &&
+                        !snapBahan.hasData);
+                if (menunggu) return const MemuatData();
+                if (snapMenu.hasError || snapBahan.hasError)
+                  return const GagalMemuat();
+                final daftarMenu = snapMenu.data ?? const <Menu>[];
+                final daftarBahan = snapBahan.data ?? const <Bahan>[];
+                return _isi(daftarMenu, daftarBahan);
+              },
+            );
+          },
         ),
       ),
     );
@@ -163,218 +177,249 @@ class _PenjualanPageState extends State<PenjualanPage> {
     final total = _total(daftarMenu);
     final biayaBahan = _biayaBahan(daftarMenu, daftarBahan);
     return Column(
-        children: [
-          Expanded(
-            child: daftarMenu.isEmpty
-                ? const KeadaanKosong(
-                    ikon: Icons.point_of_sale_outlined,
-                    pesan: 'Belum ada menu tersedia.\nTambahkan menu terlebih dahulu.',
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: daftarMenu.length,
-                    itemBuilder: (context, i) {
-                      final menu = daftarMenu[i];
-                      final jumlah = _jumlahDipilih[menu.id] ?? 0;
-                      final gula = _gulaDipilih[menu.id] ?? 'Normal';
+      children: [
+        Expanded(
+          child: daftarMenu.isEmpty
+              ? const KeadaanKosong(
+                  ikon: Icons.point_of_sale_outlined,
+                  pesan: 'Belum ada menu tersedia.\nTambahkan menu terlebih dahulu.',
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: daftarMenu.length,
+                  itemBuilder: (context, i) {
+                    final menu = daftarMenu[i];
+                    final jumlah = _jumlahDipilih[menu.id] ?? 0;
+                    final gula = _gulaDipilih[menu.id] ?? 'Normal';
 
-                      return Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Nama menu & harga
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.local_cafe,
-                                    color: menu.ketersediaan
-                                        ? AppColors.primary
-                                        : AppColors.textSecondary,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      menu.nama,
-                                      style: const TextStyle(fontSize: 16),
-                                    ),
-                                  ),
-                                  Text(
-                                    formatRupiah(menu.harga),
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 16),
-                              // Pengatur jumlah
-                              Row(
-                                children: [
-                                  const Text(
-                                    'Jumlah: ',
-                                    style: TextStyle(fontSize: 14),
-                                  ),
-                                  IconButton(
-                                    onPressed: menu.ketersediaan
-                                        ? () {
-                                            setState(() {
-                                              final current =
-                                                  _jumlahDipilih[menu.id] ?? 0;
-                                              if (current > 0) {
-                                                _jumlahDipilih[menu.id] =
-                                                    current - 1;
-                                              }
-                                            });
-                                          }
-                                        : null,
-                                    icon: const Icon(Icons.remove_circle_outline),
-                                  ),
-                                  Text(
-                                    '$jumlah',
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    onPressed: menu.ketersediaan
-                                        ? () {
-                                            setState(() {
-                                              final current =
-                                                  _jumlahDipilih[menu.id] ?? 0;
-                                              _jumlahDipilih[menu.id] =
-                                                  current + 1;
-                                            });
-                                          }
-                                        : null,
-                                    icon: const Icon(Icons.add_circle_outline),
-                                  ),
-                                  const Spacer(),
-                                  if (!menu.ketersediaan)
-                                    const Text(
-                                      'Habis',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: AppColors.error,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              // Pilihan tingkat gula
-                              if (menu.ketersediaan && jumlah > 0) ...[
-                                const Text(
-                                  'Tingkat Gula:',
-                                  style: TextStyle(fontSize: 14),
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Nama menu & harga
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.local_cafe,
+                                  color: menu.ketersediaan
+                                      ? AppColors.primary
+                                      : AppColors.textSecondary,
                                 ),
-                                const SizedBox(height: 8),
-                                Wrap(
-                                  spacing: 8,
-                                  children: ['Normal', 'Less', 'Extra']
-                                      .map((g) {
-                                    final isSelected = gula == g;
-                                    return ChoiceChip(
-                                      label: Text(g),
-                                      selected: isSelected,
-                                      onSelected: (_) {
-                                        setState(() {
-                                          _gulaDipilih[menu.id] = g;
-                                        });
-                                      },
-                                    );
-                                  }).toList(),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    menu.nama,
+                                    style: const TextStyle(fontSize: 16),
+                                  ),
+                                ),
+                                Text(
+                                  formatRupiah(menu.harga),
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.primary,
+                                  ),
                                 ),
                               ],
+                            ),
+                            const SizedBox(height: 16),
+                            // Pengatur jumlah
+                            Row(
+                              children: [
+                                const Text(
+                                  'Jumlah: ',
+                                  style: TextStyle(fontSize: 14),
+                                ),
+                                IconButton(
+                                  onPressed: menu.ketersediaan
+                                      ? () {
+                                          setState(() {
+                                            final current =
+                                                _jumlahDipilih[menu.id] ?? 0;
+                                            if (current > 0) {
+                                              _jumlahDipilih[menu.id] =
+                                                  current - 1;
+                                            }
+                                          });
+                                        }
+                                      : null,
+                                  icon: const Icon(Icons.remove_circle_outline),
+                                ),
+                                Text(
+                                  '$jumlah',
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                IconButton(
+                                  onPressed: menu.ketersediaan
+                                      ? () {
+                                          setState(() {
+                                            final current =
+                                                _jumlahDipilih[menu.id] ?? 0;
+                                            _jumlahDipilih[menu.id] =
+                                                current + 1;
+                                          });
+                                        }
+                                      : null,
+                                  icon: const Icon(Icons.add_circle_outline),
+                                ),
+                                const Spacer(),
+                                if (!menu.ketersediaan)
+                                  const Text(
+                                    'Habis',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.error,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            // Pilihan tingkat gula
+                            if (menu.ketersediaan && jumlah > 0) ...[
+                              const Text(
+                                'Tingkat Gula:',
+                                style: TextStyle(fontSize: 14),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                children: ['Normal', 'Less', 'Extra'].map((g) {
+                                  final isSelected = gula == g;
+                                  return ChoiceChip(
+                                    label: Text(g),
+                                    selected: isSelected,
+                                    onSelected: (_) {
+                                      setState(() {
+                                        _gulaDipilih[menu.id] = g;
+                                      });
+                                    },
+                                  );
+                                }).toList(),
+                              ),
                             ],
-                          ),
+                          ],
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+        // Total dan tombol simpan
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: AppColors.divider)),
           ),
-          // Total dan tombol simpan
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(
-                top: BorderSide(color: AppColors.divider),
+          child: Column(
+            children: [
+              // Tahap A2: pilihan metode bayar, disimpan di data transaksi
+              Row(
+                children: [
+                  const Text('Bayar:', style: TextStyle(fontSize: 16)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SegmentedButton<String>(
+                      key: const Key('pilihan-bayar'),
+                      segments: const [
+                        ButtonSegment(
+                          value: metodeTunai,
+                          label: Text('Tunai'),
+                          icon: Icon(Icons.payments_outlined),
+                        ),
+                        ButtonSegment(
+                          value: metodeQris,
+                          label: Text('QRIS'),
+                          icon: Icon(Icons.qr_code_2),
+                        ),
+                      ],
+                      selected: {_metodeBayar},
+                      onSelectionChanged: _sedangMenyimpan
+                          ? null
+                          : (pilihan) =>
+                                setState(() => _metodeBayar = pilihan.first),
+                    ),
+                  ),
+                ],
               ),
-            ),
-            child: Column(
-              children: [
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Total:',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                  Text(
+                    formatRupiah(total),
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+              // Biaya bahan dihitung dari resep, bukan persentase tetap
+              if (total > 0) ...[
+                const SizedBox(height: 4),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Total:',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                    // Flexible: di layar sempit teks turun baris, tidak meluap
+                    const Flexible(
+                      child: Text(
+                        'Biaya bahan · laba kotor',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ),
-                    Text(
-                      formatRupiah(total),
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        '${formatRupiah(biayaBahan)} · '
+                        '${formatRupiah(total - biayaBahan)}',
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.success,
+                        ),
                       ),
                     ),
                   ],
                 ),
-                // Biaya bahan dihitung dari resep, bukan persentase tetap
-                if (total > 0) ...[
-                  const SizedBox(height: 4),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      // Flexible: di layar sempit teks turun baris, tidak meluap
-                      const Flexible(
-                        child: Text(
-                          'Biaya bahan · laba kotor',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          '${formatRupiah(biayaBahan)} · '
-                          '${formatRupiah(total - biayaBahan)}',
-                          textAlign: TextAlign.right,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.success,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: _sedangMenyimpan ? null : () => _simpanPenjualan(daftarMenu),
-                  icon: _sedangMenyimpan
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                        )
-                      : const Icon(Icons.save),
-                  label: Text(_modeUbah ? 'Simpan Perubahan' : 'Simpan Penjualan'),
-                ),
               ],
-            ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: _sedangMenyimpan
+                    ? null
+                    : () => _simpanPenjualan(daftarMenu),
+                icon: _sedangMenyimpan
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.save),
+                label: Text(
+                  _modeUbah ? 'Simpan Perubahan' : 'Simpan Penjualan',
+                ),
+              ),
+            ],
           ),
-        ],
-      );
+        ),
+      ],
+    );
   }
 }

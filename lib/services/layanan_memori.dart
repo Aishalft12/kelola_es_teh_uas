@@ -105,6 +105,7 @@ class LayananMemori implements LayananEsTeh {
     required Map<String, int> keranjang,
     required Map<String, String> gula,
     required List<Menu> daftarMenu,
+    String metodeBayar = metodeTunai,
   }) async {
     final hasil = susunPenjualan(
       keranjang: keranjang,
@@ -112,6 +113,7 @@ class LayananMemori implements LayananEsTeh {
       daftarMenu: daftarMenu,
       daftarBahan: _bahan,
       idPengguna: uidAktif,
+      metodeBayar: metodeBayar,
     );
     final rencana = hasil.rencana;
     if (rencana == null) return HasilSimpan(false, hasil.pesanGagal!);
@@ -146,6 +148,7 @@ class LayananMemori implements LayananEsTeh {
     required Map<String, int> keranjang,
     required Map<String, String> gula,
     required List<Menu> daftarMenu,
+    String? metodeBayar,
   }) async {
     final i = _penjualan.indexWhere((p) => p.id == idPenjualan);
     if (i < 0) return const HasilSimpan(false, 'Penjualan tidak ditemukan.');
@@ -159,6 +162,7 @@ class LayananMemori implements LayananEsTeh {
       gula: gula,
       daftarMenu: daftarMenu,
       daftarBahan: _bahan,
+      metodeBayar: metodeBayar,
     );
     final rencana = hasil.rencana;
     if (rencana == null) return HasilSimpan(false, hasil.pesanGagal!);

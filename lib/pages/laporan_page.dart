@@ -71,7 +71,10 @@ class _LaporanPageState extends State<LaporanPage> {
 
     final layanan = LayananScope.of(context);
     final daftarMenu = await layanan.streamMenu().first;
-    final hasil = await layanan.hapusPenjualan(idPenjualan: p.id, daftarMenu: daftarMenu);
+    final hasil = await layanan.hapusPenjualan(
+      idPenjualan: p.id,
+      daftarMenu: daftarMenu,
+    );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -95,7 +98,8 @@ class _LaporanPageState extends State<LaporanPage> {
       body: StreamBuilder<List<Penjualan>>(
         stream: _streamPenjualan,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              !snapshot.hasData) {
             return const MemuatData();
           }
           if (snapshot.hasError) return const GagalMemuat();
@@ -119,11 +123,13 @@ class _LaporanPageState extends State<LaporanPage> {
       default:
         batasAwal = sekarang.subtract(const Duration(days: 7));
     }
-    final penjualanPeriode =
-        daftarPenjualan.where((p) => !p.tanggal.isBefore(batasAwal)).toList();
+    final penjualanPeriode = daftarPenjualan
+        .where((p) => !p.tanggal.isBefore(batasAwal))
+        .toList();
 
-    final totalPenjualan =
-        penjualanPeriode.fold(0, (sum, p) => sum + p.total);
+    final totalPenjualan = penjualanPeriode.fold(0, (sum, p) => sum + p.total);
+    // Tahap A2: rincian total per metode bayar
+    final perMetode = totalPerMetodeBayar(penjualanPeriode);
 
     // Hitung jumlah gelas terjual dan menu terlaris
     final Map<String, int> menuCount = {};
@@ -148,273 +154,305 @@ class _LaporanPageState extends State<LaporanPage> {
 
     // B2 — laba kotor dihitung dari resep × harga beli bahan tiap baris
     // penjualan, bukan persentase tetap.
-    final totalBiayaBahan =
-        penjualanPeriode.fold(0, (sum, p) => sum + p.totalBiayaBahan);
+    final totalBiayaBahan = penjualanPeriode.fold(
+      0,
+      (sum, p) => sum + p.totalBiayaBahan,
+    );
     final labaKotor = totalPenjualan - totalBiayaBahan;
 
     return Column(
-        children: [
-          // Pilihan periode
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                const Text(
-                  'Periode: ',
-                  style: TextStyle(fontSize: 16),
+      children: [
+        // Pilihan periode
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              const Text('Periode: ', style: TextStyle(fontSize: 16)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(
+                      value: 'hari',
+                      label: Text('Hari'),
+                      icon: Icon(Icons.today),
+                    ),
+                    ButtonSegment(
+                      value: 'minggu',
+                      label: Text('Minggu'),
+                      icon: Icon(Icons.date_range),
+                    ),
+                    ButtonSegment(
+                      value: 'bulan',
+                      label: Text('Bulan'),
+                      icon: Icon(Icons.calendar_month),
+                    ),
+                  ],
+                  selected: {_periode},
+                  onSelectionChanged: (Set<String> selection) {
+                    setState(() {
+                      _periode = selection.first;
+                    });
+                  },
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(
-                        value: 'hari',
-                        label: Text('Hari'),
-                        icon: Icon(Icons.today),
-                      ),
-                      ButtonSegment(
-                        value: 'minggu',
-                        label: Text('Minggu'),
-                        icon: Icon(Icons.date_range),
-                      ),
-                      ButtonSegment(
-                        value: 'bulan',
-                        label: Text('Bulan'),
-                        icon: Icon(Icons.calendar_month),
-                      ),
-                    ],
-                    selected: {_periode},
-                    onSelectionChanged: (Set<String> selection) {
-                      setState(() {
-                        _periode = selection.first;
-                      });
-                    },
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          // Area konten
-          Expanded(
-            child: penjualanPeriode.isEmpty
-                ? const KeadaanKosong(
-                    ikon: Icons.bar_chart_outlined,
-                    pesan: 'Belum ada penjualan\npada periode ini.',
-                  )
-                : ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      // Kartu ringkasan: Total Penjualan
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Total Penjualan',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: AppColors.textSecondary,
-                                ),
+        ),
+        // Area konten
+        Expanded(
+          child: penjualanPeriode.isEmpty
+              ? const KeadaanKosong(
+                  ikon: Icons.bar_chart_outlined,
+                  pesan: 'Belum ada penjualan\npada periode ini.',
+                )
+              : ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    // Kartu ringkasan: Total Penjualan
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Total Penjualan',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: AppColors.textSecondary,
                               ),
-                              const SizedBox(height: 8),
-                              Text(
-                                formatRupiah(totalPenjualan),
-                                style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primary,
-                                ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              formatRupiah(totalPenjualan),
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
                               ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(height: 8),
+                            // Tahap A2: total tunai dan total QRIS
+                            Wrap(
+                              spacing: 16,
+                              runSpacing: 4,
+                              children: [
+                                Text(
+                                  'Tunai ${formatRupiah(perMetode[metodeTunai]!)}',
+                                  key: const Key('total-tunai'),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                                Text(
+                                  'QRIS ${formatRupiah(perMetode[metodeQris]!)}',
+                                  key: const Key('total-qris'),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      // Kartu ringkasan: Laba Kotor
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Laba Kotor',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: AppColors.textSecondary,
-                                ),
+                    ),
+                    const SizedBox(height: 8),
+                    // Kartu ringkasan: Laba Kotor
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Laba Kotor',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: AppColors.textSecondary,
                               ),
-                              const SizedBox(height: 8),
-                              Text(
-                                formatRupiah(labaKotor),
-                                style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.success,
-                                ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              formatRupiah(labaKotor),
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.success,
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Penjualan ${formatRupiah(totalPenjualan)} − '
-                                'biaya bahan ${formatRupiah(totalBiayaBahan)}',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textSecondary,
-                                ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Penjualan ${formatRupiah(totalPenjualan)} − '
+                              'biaya bahan ${formatRupiah(totalBiayaBahan)}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      // Kartu ringkasan: Jumlah Gelas
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Jumlah Gelas Terjual',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: AppColors.textSecondary,
-                                ),
+                    ),
+                    const SizedBox(height: 8),
+                    // Kartu ringkasan: Jumlah Gelas
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Jumlah Gelas Terjual',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: AppColors.textSecondary,
                               ),
-                              const SizedBox(height: 8),
-                              Text(
-                                '$totalGelas gelas',
-                                style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
-                                ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '$totalGelas gelas',
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      // Menu terlaris
-                      if (menuTerlaris != null) ...[
-                        const Text(
-                          'Menu Terlaris',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Card(
-                          color: AppColors.primary.withValues(alpha: 0.08),
-                          child: ListTile(
-                            leading: const Icon(
-                              Icons.emoji_events,
-                              color: AppColors.warning,
-                            ),
-                            title: Text(
-                              menuTerlaris,
-                              style: const TextStyle(fontSize: 16),
-                            ),
-                            subtitle: Text(
-                              '$jumlahTerlaris gelas terjual',
-                              style: const TextStyle(fontSize: 14),
-                            ),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 16),
-                      // Rincian penjualan per hari
+                    ),
+                    const SizedBox(height: 16),
+                    // Menu terlaris
+                    if (menuTerlaris != null) ...[
                       const Text(
-                        'Rincian Penjualan',
+                        'Menu Terlaris',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      // Minggu 12: petunjuk langkah terakhir alur
-                      const Text(
-                        'Ketuk ⋮ pada penjualan untuk mengubah atau menghapusnya.',
-                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                      ),
                       const SizedBox(height: 8),
-                      for (final p in penjualanPeriode)
-                        Card(
-                          child: ExpansionTile(
-                            leading: const Icon(Icons.receipt),
-                            title: Text(
-                              _formatWaktu(p.tanggal),
-                              style: const TextStyle(fontSize: 16),
-                            ),
-                            subtitle: Text(
-                              '${formatRupiah(p.total)} • ${p.status}'
-                              '${p.diubahPada != null ? ' • diubah' : ''}',
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: p.bisaDiubah ? AppColors.primary : AppColors.textSecondary,
-                              ),
-                            ),
-                            // Menu aksi: aktif hanya untuk status Tercatat
-                            trailing: PopupMenuButton<String>(
-                              key: Key('aksi-${p.id}'),
-                              tooltip: 'Aksi penjualan',
-                              icon: Icon(p.bisaDiubah ? Icons.more_vert : Icons.lock_outline),
-                              onSelected: (aksi) {
-                                if (aksi == 'ubah') {
-                                  _ubah(p);
-                                } else {
-                                  _hapus(p);
-                                }
-                              },
-                              itemBuilder: (_) => [
-                                PopupMenuItem(
-                                  value: 'ubah',
-                                  enabled: p.bisaDiubah,
-                                  child: const ListTile(
-                                    leading: Icon(Icons.edit),
-                                    title: Text('Ubah'),
-                                  ),
-                                ),
-                                PopupMenuItem(
-                                  value: 'hapus',
-                                  enabled: p.bisaDiubah,
-                                  child: const ListTile(
-                                    leading: Icon(Icons.delete_outline, color: AppColors.error),
-                                    title: Text('Hapus'),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            children: [
-                              for (final item in p.items)
-                                ListTile(
-                                  leading: const Icon(
-                                    Icons.local_cafe,
-                                    size: 20,
-                                  ),
-                                  title: Text(
-                                    item.namaMenu,
-                                    style: const TextStyle(fontSize: 14),
-                                  ),
-                                  subtitle: Text(
-                                    '${item.jumlah} gelas • Gula: ${item.tingkatGula}',
-                                    style: const TextStyle(fontSize: 12),
-                                  ),
-                                  trailing: Text(
-                                    formatRupiah(item.subtotal),
-                                    style: const TextStyle(fontSize: 14),
-                                  ),
-                                ),
-                            ],
+                      Card(
+                        color: AppColors.primary.withValues(alpha: 0.08),
+                        child: ListTile(
+                          leading: const Icon(
+                            Icons.emoji_events,
+                            color: AppColors.warning,
+                          ),
+                          title: Text(
+                            menuTerlaris,
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                          subtitle: Text(
+                            '$jumlahTerlaris gelas terjual',
+                            style: const TextStyle(fontSize: 14),
                           ),
                         ),
+                      ),
                     ],
-                  ),
-          ),
-        ],
-      );
+                    const SizedBox(height: 16),
+                    // Rincian penjualan per hari
+                    const Text(
+                      'Rincian Penjualan',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    // Minggu 12: petunjuk langkah terakhir alur
+                    const Text(
+                      'Ketuk ⋮ pada penjualan untuk mengubah atau menghapusnya.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    for (final p in penjualanPeriode)
+                      Card(
+                        child: ExpansionTile(
+                          leading: const Icon(Icons.receipt),
+                          title: Text(
+                            '${_formatWaktu(p.tanggal)} • ${p.metodeBayar}',
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                          subtitle: Text(
+                            '${formatRupiah(p.total)} • ${p.status}'
+                            '${p.diubahPada != null ? ' • diubah' : ''}',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: p.bisaDiubah
+                                  ? AppColors.primary
+                                  : AppColors.textSecondary,
+                            ),
+                          ),
+                          // Menu aksi: aktif hanya untuk status Tercatat
+                          trailing: PopupMenuButton<String>(
+                            key: Key('aksi-${p.id}'),
+                            tooltip: 'Aksi penjualan',
+                            icon: Icon(
+                              p.bisaDiubah
+                                  ? Icons.more_vert
+                                  : Icons.lock_outline,
+                            ),
+                            onSelected: (aksi) {
+                              if (aksi == 'ubah') {
+                                _ubah(p);
+                              } else {
+                                _hapus(p);
+                              }
+                            },
+                            itemBuilder: (_) => [
+                              PopupMenuItem(
+                                value: 'ubah',
+                                enabled: p.bisaDiubah,
+                                child: const ListTile(
+                                  leading: Icon(Icons.edit),
+                                  title: Text('Ubah'),
+                                ),
+                              ),
+                              PopupMenuItem(
+                                value: 'hapus',
+                                enabled: p.bisaDiubah,
+                                child: const ListTile(
+                                  leading: Icon(
+                                    Icons.delete_outline,
+                                    color: AppColors.error,
+                                  ),
+                                  title: Text('Hapus'),
+                                ),
+                              ),
+                            ],
+                          ),
+                          children: [
+                            for (final item in p.items)
+                              ListTile(
+                                leading: const Icon(Icons.local_cafe, size: 20),
+                                title: Text(
+                                  item.namaMenu,
+                                  style: const TextStyle(fontSize: 14),
+                                ),
+                                subtitle: Text(
+                                  '${item.jumlah} gelas • Gula: ${item.tingkatGula}',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                trailing: Text(
+                                  formatRupiah(item.subtotal),
+                                  style: const TextStyle(fontSize: 14),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+      ],
+    );
   }
 }

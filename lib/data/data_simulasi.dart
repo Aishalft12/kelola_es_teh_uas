@@ -212,6 +212,11 @@ class PenjualanItem {
 const String statusTercatat = 'Tercatat';
 const String statusDikunci = 'Dikunci';
 
+/// Metode bayar (Tahap A2). Dokumen lama tanpa field ini dianggap Tunai.
+const String metodeTunai = 'Tunai';
+const String metodeQris = 'QRIS';
+const List<String> daftarMetodeBayar = [metodeTunai, metodeQris];
+
 /// Penjualan — collection `penjualan`, satu dokumen per transaksi.
 class Penjualan {
   final String id;
@@ -221,6 +226,7 @@ class Penjualan {
   final int total;
   final String status;
   final DateTime? diubahPada;
+  final String metodeBayar;
 
   const Penjualan({
     this.id = '',
@@ -230,6 +236,7 @@ class Penjualan {
     required this.total,
     this.status = statusTercatat,
     this.diubahPada,
+    this.metodeBayar = metodeTunai,
   });
 
   /// Menu Ubah/Hapus hanya aktif selama status masih Tercatat.
@@ -255,6 +262,7 @@ class Penjualan {
         total: total,
         status: status ?? this.status,
         diubahPada: diubahPada,
+        metodeBayar: metodeBayar,
       );
 
   int get totalBiayaBahan => items.fold(0, (sum, item) => sum + item.biayaBahan);
@@ -269,6 +277,7 @@ class Penjualan {
         'biaya_bahan': totalBiayaBahan,
         'laba_kotor': labaKotor,
         'status': status,
+        'metode_bayar': metodeBayar,
         'items': items.map((i) => i.toMap()).toList(),
       };
 
@@ -281,6 +290,8 @@ class Penjualan {
         // Dokumen Minggu 10 belum punya field status → dianggap Tercatat
         status: (d['status'] as String?) ?? statusTercatat,
         diubahPada: diubahPada,
+        // Penjualan sebelum Tahap A2 belum punya metode_bayar → dianggap Tunai
+        metodeBayar: (d['metode_bayar'] as String?) ?? metodeTunai,
         total: _keInt(d['total']),
         items: ((d['items'] as List?) ?? const [])
             .map((i) => PenjualanItem.fromMap(Map<String, dynamic>.from(i as Map)))
@@ -476,6 +487,7 @@ HasilSusun susunPenjualan({
   required List<Bahan> daftarBahan,
   required String idPengguna,
   DateTime? tanggal,
+  String metodeBayar = metodeTunai,
 }) {
   final terpilih = keranjang.entries.where((e) => e.value > 0).toList();
   if (terpilih.isEmpty) {
@@ -522,9 +534,20 @@ HasilSusun susunPenjualan({
       tanggal: tanggal ?? DateTime.now(),
       items: items,
       total: total,
+      metodeBayar: metodeBayar,
     ),
     stokBaru,
   ));
+}
+
+/// Tahap A2 — total penjualan per metode bayar, untuk Laporan.
+/// Selalu berisi Tunai dan QRIS (0 bila belum ada).
+Map<String, int> totalPerMetodeBayar(List<Penjualan> daftar) {
+  final hasil = {for (final m in daftarMetodeBayar) m: 0};
+  for (final p in daftar) {
+    hasil[p.metodeBayar] = (hasil[p.metodeBayar] ?? 0) + p.total;
+  }
+  return hasil;
 }
 
 /// Validasi nama menu baru (dipakai form & layanan).
@@ -579,6 +602,7 @@ HasilSusun susunUbahPenjualan({
   required Map<String, String> gula,
   required List<Menu> daftarMenu,
   required List<Bahan> daftarBahan,
+  String? metodeBayar,
 }) {
   final kembali = kebutuhanBahanKeranjang(lama.keranjang, daftarMenu);
   final bahanEfektif = stokDikembalikan(daftarBahan, kembali);
@@ -607,6 +631,8 @@ HasilSusun susunUbahPenjualan({
     total: rencana.penjualan.total,
     status: lama.status,
     diubahPada: DateTime.now(),
+    // Tidak diisi = metode bayar lama dipertahankan
+    metodeBayar: metodeBayar ?? lama.metodeBayar,
   );
   return HasilSusun.berhasil(RencanaPenjualan(penjualanBaru, stokBaru));
 }
