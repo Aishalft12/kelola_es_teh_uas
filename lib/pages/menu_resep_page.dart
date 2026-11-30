@@ -5,6 +5,7 @@ import '../services/layanan_es_teh.dart';
 import '../theme/app_colors.dart';
 import '../widgets/keadaan_kosong.dart';
 import '../widgets/keadaan_stream.dart';
+import '../widgets/panduan_alur.dart';
 import '../widgets/tombol_keluar.dart';
 import 'menu_form_page.dart';
 import 'resep_page.dart';
@@ -14,7 +15,10 @@ import 'resep_page.dart';
 /// Minggu 10: daftar menu dibaca real-time dari collection `menu`
 /// (StreamBuilder), sapaan dibaca dari dokumen `users/{uid}`.
 class MenuResepPage extends StatefulWidget {
-  const MenuResepPage({super.key});
+  /// Minggu 12: dilaporkan ke HalamanUtama untuk berpindah ke tab Penjualan.
+  final VoidCallback? onMulaiPenjualan;
+
+  const MenuResepPage({super.key, this.onMulaiPenjualan});
 
   @override
   State<MenuResepPage> createState() => _MenuResepPageState();
@@ -72,6 +76,8 @@ class _MenuResepPageState extends State<MenuResepPage> {
               );
             },
           ),
+          // Minggu 12: panduan langkah alur bisnis inti
+          PanduanAlur(onMulai: widget.onMulaiPenjualan),
           Expanded(
             child: StreamBuilder<List<Menu>>(
               stream: _streamMenu,

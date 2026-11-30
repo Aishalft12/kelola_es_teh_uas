@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/data_simulasi.dart';
 import '../theme/app_colors.dart';
+import '../widgets/lebar_konten.dart';
 import '../widgets/keadaan_kosong.dart';
 
 /// Halaman turunan: Resep untuk satu menu
@@ -19,7 +20,7 @@ class ResepPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text('Resep ${menu.nama}')),
-      body: Column(
+      body: LebarKonten(child: Column(
         children: [
           // Info menu di atas
           Container(
@@ -86,6 +87,7 @@ class ResepPage extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

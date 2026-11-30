@@ -334,6 +334,12 @@ class _LaporanPageState extends State<LaporanPage> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
+                      const SizedBox(height: 4),
+                      // Minggu 12: petunjuk langkah terakhir alur
+                      const Text(
+                        'Ketuk ⋮ pada penjualan untuk mengubah atau menghapusnya.',
+                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      ),
                       const SizedBox(height: 8),
                       for (final p in penjualanPeriode)
                         Card(

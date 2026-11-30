@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../services/layanan_es_teh.dart';
+import '../widgets/lebar_konten.dart';
 import 'laporan_page.dart';
 import 'menu_resep_page.dart';
 import 'penjualan_page.dart';
 import 'stok_bahan_page.dart';
 
 /// Halaman utama — shell dengan NavigationBar (mobile) atau NavigationRail (web)
-/// Mengelola indeks halaman aktif dengan setState
+/// Mengelola indeks halaman aktif dengan setState.
+///
+/// Minggu 12: HalamanUtama satu-satunya pemilik keadaan tab. Halaman anak
+/// tidak berpindah tab sendiri; mereka melapor lewat callback
+/// (onMulaiPenjualan, onPenjualanTersimpan), lalu HalamanUtama yang
+/// memindahkan tab. Alur: Menu → Penjualan → Simpan → Laporan → Ubah/Hapus.
 class HalamanUtama extends StatefulWidget {
   const HalamanUtama({super.key});
 
@@ -16,17 +22,25 @@ class HalamanUtama extends StatefulWidget {
 }
 
 class _HalamanUtamaState extends State<HalamanUtama> {
-  int _indeks = 0;
+  int _indeks = tabMenu; // awal: beranda (Menu)
   bool _sesiDisiapkan = false;
 
-  /// Minggu 10: setiap halaman membaca Firestore lewat StreamBuilder,
-  /// jadi angka stok dan laporan selalu terbaru tanpa penanda versi.
-  static const List<Widget> _halaman = [
-    MenuResepPage(),
-    PenjualanPage(),
-    StokBahanPage(),
-    LaporanPage(),
-  ];
+  static const int tabMenu = 0;
+  static const int tabPenjualan = 1;
+  static const int tabStok = 2;
+  static const int tabLaporan = 3;
+
+  /// Hanya di sini tab boleh berubah.
+  void _pindahKe(int tab) => setState(() => _indeks = tab);
+
+  /// Semua halaman membaca stream dari layanan yang sama (satu sumber
+  /// kebenaran), jadi angka stok dan laporan selalu sama di setiap layar.
+  Widget _halaman(int i) => switch (i) {
+        tabPenjualan => PenjualanPage(onPenjualanTersimpan: () => _pindahKe(tabLaporan)),
+        tabStok => const StokBahanPage(),
+        tabLaporan => const LaporanPage(),
+        _ => MenuResepPage(onMulaiPenjualan: () => _pindahKe(tabPenjualan)),
+      };
 
   @override
   void didChangeDependencies() {
@@ -89,7 +103,7 @@ class _HalamanUtamaState extends State<HalamanUtama> {
   Widget build(BuildContext context) {
     final bool layarLebar = MediaQuery.sizeOf(context).width >= 600;
 
-    final halaman = _halaman;
+    final halaman = _halaman(_indeks);
 
     if (layarLebar) {
       // Layout web: NavigationRail di kiri + konten
@@ -103,15 +117,8 @@ class _HalamanUtamaState extends State<HalamanUtama> {
               extended: MediaQuery.sizeOf(context).width >= 900,
             ),
             const VerticalDivider(width: 1),
-            // Batasi lebar konten agar tidak terlalu lebar
-            Expanded(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 720),
-                  child: halaman[_indeks],
-                ),
-              ),
-            ),
+            // Batasi lebar konten agar tidak terlalu lebar (maks. 900 px)
+            Expanded(child: LebarKonten(child: halaman)),
           ],
         ),
       );
@@ -119,7 +126,7 @@ class _HalamanUtamaState extends State<HalamanUtama> {
 
     // Layout mobile: NavigationBar di bawah
     return Scaffold(
-      body: halaman[_indeks],
+      body: halaman,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _indeks,
         onDestinationSelected: (i) => setState(() => _indeks = i),

@@ -5,6 +5,7 @@ import '../services/layanan_es_teh.dart';
 import '../theme/app_colors.dart';
 import '../widgets/keadaan_kosong.dart';
 import '../widgets/keadaan_stream.dart';
+import '../widgets/lebar_konten.dart';
 import '../widgets/tombol_keluar.dart';
 
 /// Halaman Penjualan — frame Must dari wireframe Figma
@@ -19,7 +20,12 @@ class PenjualanPage extends StatefulWidget {
   /// null = mode tambah; terisi = mode ubah
   final Penjualan? penjualanAwal;
 
-  const PenjualanPage({super.key, this.penjualanAwal});
+  /// Minggu 12: dipanggil setelah penjualan BERHASIL tersimpan (mode tambah),
+  /// supaya HalamanUtama memindahkan pengguna ke Laporan. Bila gagal (stok
+  /// kurang), callback tidak dipanggil dan pengguna tetap di halaman ini.
+  final VoidCallback? onPenjualanTersimpan;
+
+  const PenjualanPage({super.key, this.penjualanAwal, this.onPenjualanTersimpan});
 
   @override
   State<PenjualanPage> createState() => _PenjualanPageState();
@@ -119,6 +125,9 @@ class _PenjualanPageState extends State<PenjualanPage> {
         _gulaDipilih.clear();
       }
     });
+
+    // Periksa hasil dulu: hanya penjualan yang tersimpan yang melanjutkan alur.
+    if (hasil.berhasil) widget.onPenjualanTersimpan?.call();
   }
 
   @override
@@ -128,7 +137,8 @@ class _PenjualanPageState extends State<PenjualanPage> {
         title: Text(_modeUbah ? 'Ubah Penjualan' : 'Penjualan'),
         actions: _modeUbah ? null : const [TombolKeluar()],
       ),
-      body: StreamBuilder<List<Menu>>(
+      body: LebarKonten(
+        child: StreamBuilder<List<Menu>>(
         stream: _streamMenu,
         builder: (context, snapMenu) {
           return StreamBuilder<List<Bahan>>(
@@ -144,6 +154,7 @@ class _PenjualanPageState extends State<PenjualanPage> {
             },
           );
         },
+        ),
       ),
     );
   }
@@ -322,20 +333,27 @@ class _PenjualanPageState extends State<PenjualanPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Biaya bahan · laba kotor',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
+                      // Flexible: di layar sempit teks turun baris, tidak meluap
+                      const Flexible(
+                        child: Text(
+                          'Biaya bahan · laba kotor',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ),
-                      Text(
-                        '${formatRupiah(biayaBahan)} · '
-                        '${formatRupiah(total - biayaBahan)}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.success,
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          '${formatRupiah(biayaBahan)} · '
+                          '${formatRupiah(total - biayaBahan)}',
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.success,
+                          ),
                         ),
                       ),
                     ],

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/data_simulasi.dart';
 import '../services/layanan_es_teh.dart';
 import '../theme/app_colors.dart';
+import '../widgets/lebar_konten.dart';
 
 /// Halaman Form Tambah Menu — halaman turunan dari MenuResepPage
 ///
@@ -145,7 +146,7 @@ class _MenuFormPageState extends State<MenuFormPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Tambah Menu')),
-      body: Form(
+      body: LebarKonten(child: Form(
         key: _formKey,
         // Validasi otomatis saat user berinteraksi dengan field
         autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -249,6 +250,7 @@ class _MenuFormPageState extends State<MenuFormPage> {
             ),
           ],
         ),
+      ),
       ),
     );
   }
