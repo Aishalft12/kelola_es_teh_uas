@@ -203,7 +203,7 @@ class _PenjualanPageState extends State<PenjualanPage> {
                               children: [
                                 Icon(
                                   Icons.local_cafe,
-                                  color: menu.ketersediaan
+                                  color: menu.bisaDijual
                                       ? AppColors.primary
                                       : AppColors.textSecondary,
                                 ),
@@ -233,7 +233,9 @@ class _PenjualanPageState extends State<PenjualanPage> {
                                   style: TextStyle(fontSize: 14),
                                 ),
                                 IconButton(
-                                  onPressed: menu.ketersediaan
+                                  // Tombol − tetap aktif bila sudah ada jumlah,
+                                  // supaya penjualan lama bisa dikurangi saat diubah.
+                                  onPressed: menu.bisaDijual || jumlah > 0
                                       ? () {
                                           setState(() {
                                             final current =
@@ -255,7 +257,8 @@ class _PenjualanPageState extends State<PenjualanPage> {
                                   ),
                                 ),
                                 IconButton(
-                                  onPressed: menu.ketersediaan
+                                  // Tahap A3: menu tanpa resep / habis tidak bisa ditambah
+                                  onPressed: menu.bisaDijual
                                       ? () {
                                           setState(() {
                                             final current =
@@ -268,19 +271,24 @@ class _PenjualanPageState extends State<PenjualanPage> {
                                   icon: const Icon(Icons.add_circle_outline),
                                 ),
                                 const Spacer(),
-                                if (!menu.ketersediaan)
-                                  const Text(
-                                    'Habis',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.error,
+                                if (!menu.bisaDijual)
+                                  Flexible(
+                                    child: Text(
+                                      labelStatusMenu(menu),
+                                      textAlign: TextAlign.right,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: menu.punyaResep
+                                            ? AppColors.error
+                                            : AppColors.warning,
+                                      ),
                                     ),
                                   ),
                               ],
                             ),
                             const SizedBox(height: 8),
                             // Pilihan tingkat gula
-                            if (menu.ketersediaan && jumlah > 0) ...[
+                            if (menu.bisaDijual && jumlah > 0) ...[
                               const Text(
                                 'Tingkat Gula:',
                                 style: TextStyle(fontSize: 14),

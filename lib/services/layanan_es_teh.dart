@@ -91,5 +91,6 @@ class LayananScope extends InheritedWidget {
   }
 
   @override
-  bool updateShouldNotify(LayananScope oldWidget) => layanan != oldWidget.layanan;
+  bool updateShouldNotify(LayananScope oldWidget) =>
+      layanan != oldWidget.layanan;
 }

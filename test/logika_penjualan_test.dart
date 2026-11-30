@@ -8,7 +8,8 @@ import 'package:es_teh_app/services/layanan_memori.dart';
 /// serta isolasi penjualan antar-pengguna (Minggu 10).
 void main() {
   Menu menu(String id) => cariMenu(menuAwal, id)!;
-  Bahan bahan(LayananMemori l, String id) => l.bahanSaatIni.firstWhere((b) => b.id == id);
+  Bahan bahan(LayananMemori l, String id) =>
+      l.bahanSaatIni.firstWhere((b) => b.id == id);
 
   test('B2 — biaya bahan per gelas dihitung dari resep × biaya per satuan', () {
     // Es Teh Manis: 5 g teh (Rp 250) + 15 g gula (Rp 225) + 1 gelas (Rp 300)
@@ -27,29 +28,91 @@ void main() {
     expect(teksTakaranResep(resep[1], bahanAwal), '15 gram per gelas');
     expect(teksTakaranResep(resep[2], bahanAwal), '1 pcs per gelas');
     // Susu memakai ml
-    expect(teksTakaranResep(menu('menu2').resep[1], bahanAwal), '30 ml per gelas');
+    expect(
+      teksTakaranResep(menu('menu2').resep[1], bahanAwal),
+      '30 ml per gelas',
+    );
     // Bahan tidak ditemukan: tetap tampil, tanpa satuan
     expect(teksTakaranResep(resep[0], const []), '5 per gelas');
+  });
+
+  group('Tahap A3 — menu tanpa resep tidak bisa dijual', () {
+    test('Label status menu', () {
+      expect(labelStatusMenu(menu('menu1')), 'Tersedia');
+      // Es Teh Tarik: resep kosong → label resep, bukan Habis
+      expect(labelStatusMenu(menu('menu4')), labelResepBelumDiisi);
+      expect(menu('menu4').bisaDijual, isFalse);
+      // Resep ada tapi ditandai tidak tersedia → Habis
+      const habis = Menu(
+        id: 'x',
+        nama: 'Uji',
+        kategori: 'Es Teh',
+        harga: 5000,
+        ketersediaan: false,
+        resep: [
+          ResepItem(bahanId: 'bahan1', namaBahan: 'Teh', jumlahPerGelas: 5),
+        ],
+      );
+      expect(labelStatusMenu(habis), 'Habis');
+    });
+
+    test(
+      'Penjualan menu tanpa resep ditolak, stok dan data tidak berubah',
+      () async {
+        final l = LayananMemori();
+        final stokAwal = l.bahanSaatIni.map((b) => b.stok).toList();
+        final hasil = await l.simpanPenjualan(
+          keranjang: {'menu4': 1},
+          gula: {},
+          daftarMenu: menuAwal,
+        );
+        expect(hasil.berhasil, isFalse);
+        expect(
+          hasil.pesan,
+          'Es Teh Tarik belum punya resep — isi resep dulu sebelum dijual.',
+        );
+        expect(l.semuaPenjualan, isEmpty);
+        expect(l.bahanSaatIni.map((b) => b.stok).toList(), stokAwal);
+      },
+    );
   });
 
   group('Tahap A2 — metode bayar Tunai / QRIS', () {
     test('Disimpan di data transaksi; bawaan Tunai', () async {
       final l = LayananMemori();
-      await l.simpanPenjualan(keranjang: {'menu1': 1}, gula: {}, daftarMenu: menuAwal);
       await l.simpanPenjualan(
-          keranjang: {'menu1': 2}, gula: {}, daftarMenu: menuAwal, metodeBayar: metodeQris);
-      expect(l.semuaPenjualan.map((p) => p.metodeBayar), [metodeTunai, metodeQris]);
+        keranjang: {'menu1': 1},
+        gula: {},
+        daftarMenu: menuAwal,
+      );
+      await l.simpanPenjualan(
+        keranjang: {'menu1': 2},
+        gula: {},
+        daftarMenu: menuAwal,
+        metodeBayar: metodeQris,
+      );
+      expect(l.semuaPenjualan.map((p) => p.metodeBayar), [
+        metodeTunai,
+        metodeQris,
+      ]);
       expect(l.semuaPenjualan.last.toMap()['metode_bayar'], 'QRIS');
     });
 
     test('Dokumen lama tanpa metode_bayar dibaca sebagai Tunai', () {
-      final p = Penjualan.fromMap('lama', {'total': 5000, 'items': []}, tanggal: DateTime(2026));
+      final p = Penjualan.fromMap('lama', {
+        'total': 5000,
+        'items': [],
+      }, tanggal: DateTime(2026));
       expect(p.metodeBayar, metodeTunai);
     });
 
     test('Total per metode untuk Laporan', () {
-      Penjualan jual(int total, String metode) =>
-          Penjualan(tanggal: DateTime(2026), items: const [], total: total, metodeBayar: metode);
+      Penjualan jual(int total, String metode) => Penjualan(
+        tanggal: DateTime(2026),
+        items: const [],
+        total: total,
+        metodeBayar: metode,
+      );
       final hasil = totalPerMetodeBayar([
         jual(5000, metodeTunai),
         jual(7000, metodeQris),
@@ -62,29 +125,46 @@ void main() {
 
     test('Ubah penjualan bisa mengganti metode; tidak diisi = tetap', () async {
       final l = LayananMemori();
-      await l.simpanPenjualan(keranjang: {'menu1': 1}, gula: {}, daftarMenu: menuAwal);
+      await l.simpanPenjualan(
+        keranjang: {'menu1': 1},
+        gula: {},
+        daftarMenu: menuAwal,
+      );
       final id = l.semuaPenjualan.single.id;
       await l.ubahPenjualan(
-          idPenjualan: id, keranjang: {'menu1': 1}, gula: {}, daftarMenu: menuAwal, metodeBayar: metodeQris);
+        idPenjualan: id,
+        keranjang: {'menu1': 1},
+        gula: {},
+        daftarMenu: menuAwal,
+        metodeBayar: metodeQris,
+      );
       expect(l.semuaPenjualan.single.metodeBayar, metodeQris);
-      await l.ubahPenjualan(idPenjualan: id, keranjang: {'menu1': 2}, gula: {}, daftarMenu: menuAwal);
+      await l.ubahPenjualan(
+        idPenjualan: id,
+        keranjang: {'menu1': 2},
+        gula: {},
+        daftarMenu: menuAwal,
+      );
       expect(l.semuaPenjualan.single.metodeBayar, metodeQris);
     });
   });
 
-  test('Model menu & penjualan bolak-balik toMap/fromMap tanpa kehilangan data', () {
-    final m = menu('menu1');
-    final kembali = Menu.fromMap(m.id, m.toMap());
-    expect(kembali.nama, m.nama);
-    expect(kembali.harga, m.harga);
-    expect(kembali.resep.length, 3);
-    expect(kembali.resep[1].namaBahan, 'Gula');
-    expect(kembali.resep[1].jumlahPerGelas, 15);
+  test(
+    'Model menu & penjualan bolak-balik toMap/fromMap tanpa kehilangan data',
+    () {
+      final m = menu('menu1');
+      final kembali = Menu.fromMap(m.id, m.toMap());
+      expect(kembali.nama, m.nama);
+      expect(kembali.harga, m.harga);
+      expect(kembali.resep.length, 3);
+      expect(kembali.resep[1].namaBahan, 'Gula');
+      expect(kembali.resep[1].jumlahPerGelas, 15);
 
-    final b = Bahan.fromMap('bahan2', bahanAwal[1].toMap());
-    expect(b.stok, 110);
-    expect(b.biayaPerSatuan, 15);
-  });
+      final b = Bahan.fromMap('bahan2', bahanAwal[1].toMap());
+      expect(b.stok, 110);
+      expect(b.biayaPerSatuan, 15);
+    },
+  );
 
   test('B1 — menyimpan penjualan mengurangi stok sesuai resep', () async {
     final layanan = LayananMemori();
@@ -102,21 +182,24 @@ void main() {
     expect(bahan(layanan, 'bahan4').stok, 198); // gelas 200 − 2
   });
 
-  test('B1 + B2 — penjualan tercatat dengan total dan laba kotor benar', () async {
-    final layanan = LayananMemori();
-    await layanan.simpanPenjualan(
-      keranjang: {'menu1': 2},
-      gula: {'menu1': 'Normal'},
-      daftarMenu: menuAwal,
-    );
+  test(
+    'B1 + B2 — penjualan tercatat dengan total dan laba kotor benar',
+    () async {
+      final layanan = LayananMemori();
+      await layanan.simpanPenjualan(
+        keranjang: {'menu1': 2},
+        gula: {'menu1': 'Normal'},
+        daftarMenu: menuAwal,
+      );
 
-    expect(layanan.semuaPenjualan.length, 1);
-    final p = layanan.semuaPenjualan.single;
-    expect(p.total, 10000); // 2 × Rp 5.000
-    expect(p.totalBiayaBahan, 1550); // 2 × Rp 775
-    expect(p.labaKotor, 8450);
-    expect(p.idPengguna, 'uji-1');
-  });
+      expect(layanan.semuaPenjualan.length, 1);
+      final p = layanan.semuaPenjualan.single;
+      expect(p.total, 10000); // 2 × Rp 5.000
+      expect(p.totalBiayaBahan, 1550); // 2 × Rp 775
+      expect(p.labaKotor, 8450);
+      expect(p.idPengguna, 'uji-1');
+    },
+  );
 
   test('B3 — stok tidak cukup ditolak, data tidak berubah', () async {
     final layanan = LayananMemori();
@@ -139,22 +222,33 @@ void main() {
 
   test('Keranjang kosong ditolak dengan pesan Lengkapi data', () async {
     final layanan = LayananMemori();
-    final hasil = await layanan.simpanPenjualan(keranjang: {}, gula: {}, daftarMenu: menuAwal);
+    final hasil = await layanan.simpanPenjualan(
+      keranjang: {},
+      gula: {},
+      daftarMenu: menuAwal,
+    );
 
     expect(hasil.berhasil, isFalse);
     expect(hasil.pesan, contains('Lengkapi data'));
     expect(layanan.semuaPenjualan, isEmpty);
   });
 
-  test('Isolasi akun — penjualan akun pertama tidak tampil di akun kedua', () async {
-    final layanan = LayananMemori(uidAktif: 'akun-a');
-    await layanan.simpanPenjualan(keranjang: {'menu1': 1}, gula: {}, daftarMenu: menuAwal);
+  test(
+    'Isolasi akun — penjualan akun pertama tidak tampil di akun kedua',
+    () async {
+      final layanan = LayananMemori(uidAktif: 'akun-a');
+      await layanan.simpanPenjualan(
+        keranjang: {'menu1': 1},
+        gula: {},
+        daftarMenu: menuAwal,
+      );
 
-    expect((await layanan.streamPenjualanSaya().first).length, 1);
+      expect((await layanan.streamPenjualanSaya().first).length, 1);
 
-    layanan.uidAktif = 'akun-b';
-    expect(await layanan.streamPenjualanSaya().first, isEmpty);
-  });
+      layanan.uidAktif = 'akun-b';
+      expect(await layanan.streamPenjualanSaya().first, isEmpty);
+    },
+  );
 
   test('Status stok mengikuti batas minimum', () {
     final teh = bahanAwal.first; // minimum 100
@@ -165,18 +259,29 @@ void main() {
 
   test('Profil pengguna: nama dari mode Daftar disimpan', () async {
     final layanan = LayananMemori(uidAktif: 'akun-a');
-    await layanan.simpanPenggunaSaatLogin(uid: 'akun-a', email: 'pemilik@esteh.id', namaLengkap: 'Bu Rina');
+    await layanan.simpanPenggunaSaatLogin(
+      uid: 'akun-a',
+      email: 'pemilik@esteh.id',
+      namaLengkap: 'Bu Rina',
+    );
     final profil = await layanan.streamPenggunaSaya().first;
     expect(profil?.namaLengkap, 'Bu Rina');
 
     // Masuk ulang tanpa nama tidak menimpa nama yang sudah ada
-    await layanan.simpanPenggunaSaatLogin(uid: 'akun-a', email: 'pemilik@esteh.id');
+    await layanan.simpanPenggunaSaatLogin(
+      uid: 'akun-a',
+      email: 'pemilik@esteh.id',
+    );
     expect((await layanan.streamPenggunaSaya().first)?.namaLengkap, 'Bu Rina');
   });
 
   group('Minggu 11 — ubah & hapus penjualan', () {
     Future<String> jual(LayananMemori l, Map<String, int> keranjang) async {
-      final hasil = await l.simpanPenjualan(keranjang: keranjang, gula: {}, daftarMenu: menuAwal);
+      final hasil = await l.simpanPenjualan(
+        keranjang: keranjang,
+        gula: {},
+        daftarMenu: menuAwal,
+      );
       expect(hasil.berhasil, isTrue, reason: hasil.pesan);
       return l.semuaPenjualan.last.id;
     }
@@ -239,27 +344,33 @@ void main() {
       expect(bahan(l, 'bahan2').stok, 80);
     });
 
-    test('Ubah ke menu lain — bahan yang tidak dipakai lagi dikembalikan', () async {
-      final l = LayananMemori();
-      final id = await jual(l, {'menu1': 2}); // gula 80, susu 500
+    test(
+      'Ubah ke menu lain — bahan yang tidak dipakai lagi dikembalikan',
+      () async {
+        final l = LayananMemori();
+        final id = await jual(l, {'menu1': 2}); // gula 80, susu 500
 
-      final hasil = await l.ubahPenjualan(
-        idPenjualan: id,
-        keranjang: {'menu2': 1}, // Es Teh Susu: tanpa gula, 30 ml susu
-        gula: {},
-        daftarMenu: menuAwal,
-      );
+        final hasil = await l.ubahPenjualan(
+          idPenjualan: id,
+          keranjang: {'menu2': 1}, // Es Teh Susu: tanpa gula, 30 ml susu
+          gula: {},
+          daftarMenu: menuAwal,
+        );
 
-      expect(hasil.berhasil, isTrue, reason: hasil.pesan);
-      expect(bahan(l, 'bahan2').stok, 110); // gula kembali utuh
-      expect(bahan(l, 'bahan3').stok, 470);
-    });
+        expect(hasil.berhasil, isTrue, reason: hasil.pesan);
+        expect(bahan(l, 'bahan2').stok, 110); // gula kembali utuh
+        expect(bahan(l, 'bahan3').stok, 470);
+      },
+    );
 
     test('Hapus mengembalikan stok dan menghilangkan penjualan', () async {
       final l = LayananMemori();
       final id = await jual(l, {'menu1': 2});
 
-      final hasil = await l.hapusPenjualan(idPenjualan: id, daftarMenu: menuAwal);
+      final hasil = await l.hapusPenjualan(
+        idPenjualan: id,
+        daftarMenu: menuAwal,
+      );
 
       expect(hasil.berhasil, isTrue);
       expect(l.semuaPenjualan, isEmpty);
@@ -272,8 +383,16 @@ void main() {
       final id = await jual(l, {'menu1': 1});
       l.aturStatusPenjualan(id, statusDikunci);
 
-      final ubah = await l.ubahPenjualan(idPenjualan: id, keranjang: {'menu1': 2}, gula: {}, daftarMenu: menuAwal);
-      final hapus = await l.hapusPenjualan(idPenjualan: id, daftarMenu: menuAwal);
+      final ubah = await l.ubahPenjualan(
+        idPenjualan: id,
+        keranjang: {'menu1': 2},
+        gula: {},
+        daftarMenu: menuAwal,
+      );
+      final hapus = await l.hapusPenjualan(
+        idPenjualan: id,
+        daftarMenu: menuAwal,
+      );
 
       expect(ubah.berhasil, isFalse);
       expect(ubah.pesan, 'Penjualan berstatus Dikunci tidak bisa diubah.');
@@ -286,10 +405,16 @@ void main() {
       final id = await jual(l, {'menu1': 1});
 
       l.uidAktif = 'akun-b';
-      final hasil = await l.hapusPenjualan(idPenjualan: id, daftarMenu: menuAwal);
+      final hasil = await l.hapusPenjualan(
+        idPenjualan: id,
+        daftarMenu: menuAwal,
+      );
 
       expect(hasil.berhasil, isFalse);
-      expect(hasil.pesan, 'Penjualan ini bukan milik Anda, tidak bisa dihapus.');
+      expect(
+        hasil.pesan,
+        'Penjualan ini bukan milik Anda, tidak bisa dihapus.',
+      );
       expect(l.semuaPenjualan.length, 1);
     });
   });

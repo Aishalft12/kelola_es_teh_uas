@@ -30,11 +30,11 @@ class Pengguna {
   });
 
   factory Pengguna.fromMap(String id, Map<String, dynamic> d) => Pengguna(
-        idPengguna: id,
-        namaLengkap: (d['nama_lengkap'] as String?) ?? '',
-        email: (d['email'] as String?) ?? '',
-        peran: (d['peran'] as String?) ?? 'pemilik',
-      );
+    idPengguna: id,
+    namaLengkap: (d['nama_lengkap'] as String?) ?? '',
+    email: (d['email'] as String?) ?? '',
+    peran: (d['peran'] as String?) ?? 'pemilik',
+  );
 }
 
 /// Satu baris resep: kebutuhan satu bahan untuk satu gelas.
@@ -52,16 +52,16 @@ class ResepItem {
   });
 
   Map<String, dynamic> toMap() => {
-        'id_bahan': bahanId,
-        'nama_bahan': namaBahan,
-        'jumlah_per_gelas': jumlahPerGelas,
-      };
+    'id_bahan': bahanId,
+    'nama_bahan': namaBahan,
+    'jumlah_per_gelas': jumlahPerGelas,
+  };
 
   factory ResepItem.fromMap(Map<String, dynamic> d) => ResepItem(
-        bahanId: (d['id_bahan'] as String?) ?? '',
-        namaBahan: (d['nama_bahan'] as String?) ?? '',
-        jumlahPerGelas: _keDouble(d['jumlah_per_gelas']),
-      );
+    bahanId: (d['id_bahan'] as String?) ?? '',
+    namaBahan: (d['nama_bahan'] as String?) ?? '',
+    jumlahPerGelas: _keDouble(d['jumlah_per_gelas']),
+  );
 }
 
 /// Menu — collection `menu`.
@@ -84,27 +84,37 @@ class Menu {
     this.dibuatPada,
   });
 
-  Map<String, dynamic> toMap() => {
-        'id_menu': id,
-        'nama': nama,
-        'kategori': kategori,
-        'harga': harga,
-        'tersedia': ketersediaan,
-        'resep': resep.map((r) => r.toMap()).toList(),
-      };
+  /// Tahap A3: menu tanpa resep tidak boleh dijual, karena penjualannya
+  /// tidak akan mengurangi stok dan biaya bahannya terhitung Rp 0.
+  bool get punyaResep => resep.isNotEmpty;
 
-  factory Menu.fromMap(String id, Map<String, dynamic> d, {DateTime? dibuatPada}) =>
-      Menu(
-        id: id,
-        nama: (d['nama'] as String?) ?? '',
-        kategori: (d['kategori'] as String?) ?? '',
-        harga: _keInt(d['harga']),
-        ketersediaan: (d['tersedia'] as bool?) ?? true,
-        resep: ((d['resep'] as List?) ?? const [])
-            .map((r) => ResepItem.fromMap(Map<String, dynamic>.from(r as Map)))
-            .toList(),
-        dibuatPada: dibuatPada,
-      );
+  /// Boleh dijual = resep sudah diisi DAN ditandai tersedia.
+  bool get bisaDijual => punyaResep && ketersediaan;
+
+  Map<String, dynamic> toMap() => {
+    'id_menu': id,
+    'nama': nama,
+    'kategori': kategori,
+    'harga': harga,
+    'tersedia': ketersediaan,
+    'resep': resep.map((r) => r.toMap()).toList(),
+  };
+
+  factory Menu.fromMap(
+    String id,
+    Map<String, dynamic> d, {
+    DateTime? dibuatPada,
+  }) => Menu(
+    id: id,
+    nama: (d['nama'] as String?) ?? '',
+    kategori: (d['kategori'] as String?) ?? '',
+    harga: _keInt(d['harga']),
+    ketersediaan: (d['tersedia'] as bool?) ?? true,
+    resep: ((d['resep'] as List?) ?? const [])
+        .map((r) => ResepItem.fromMap(Map<String, dynamic>.from(r as Map)))
+        .toList(),
+    dibuatPada: dibuatPada,
+  );
 }
 
 /// Bahan baku — collection `bahan`.
@@ -135,34 +145,34 @@ class Bahan {
   double get biayaPerSatuan => isiKemasan == 0 ? 0 : hargaBeli / isiKemasan;
 
   Bahan denganStok(double stokBaru) => Bahan(
-        id: id,
-        nama: nama,
-        satuan: satuan,
-        stok: stokBaru,
-        stokMinimum: stokMinimum,
-        hargaBeli: hargaBeli,
-        isiKemasan: isiKemasan,
-      );
+    id: id,
+    nama: nama,
+    satuan: satuan,
+    stok: stokBaru,
+    stokMinimum: stokMinimum,
+    hargaBeli: hargaBeli,
+    isiKemasan: isiKemasan,
+  );
 
   Map<String, dynamic> toMap() => {
-        'id_bahan': id,
-        'nama': nama,
-        'satuan': satuan,
-        'stok': stok,
-        'stok_minimum': stokMinimum,
-        'harga_beli': hargaBeli,
-        'isi_kemasan': isiKemasan,
-      };
+    'id_bahan': id,
+    'nama': nama,
+    'satuan': satuan,
+    'stok': stok,
+    'stok_minimum': stokMinimum,
+    'harga_beli': hargaBeli,
+    'isi_kemasan': isiKemasan,
+  };
 
   factory Bahan.fromMap(String id, Map<String, dynamic> d) => Bahan(
-        id: id,
-        nama: (d['nama'] as String?) ?? '',
-        satuan: (d['satuan'] as String?) ?? '',
-        stok: _keDouble(d['stok']),
-        stokMinimum: _keDouble(d['stok_minimum']),
-        hargaBeli: _keInt(d['harga_beli']),
-        isiKemasan: _keDouble(d['isi_kemasan']),
-      );
+    id: id,
+    nama: (d['nama'] as String?) ?? '',
+    satuan: (d['satuan'] as String?) ?? '',
+    stok: _keDouble(d['stok']),
+    stokMinimum: _keDouble(d['stok_minimum']),
+    hargaBeli: _keInt(d['harga_beli']),
+    isiKemasan: _keDouble(d['isi_kemasan']),
+  );
 }
 
 /// Satu baris penjualan. nama_menu disalin (denormalisasi) supaya Laporan
@@ -188,22 +198,22 @@ class PenjualanItem {
   int get labaKotor => subtotal - biayaBahan;
 
   Map<String, dynamic> toMap() => {
-        'id_menu': menuId,
-        'nama_menu': namaMenu,
-        'jumlah': jumlah,
-        'tingkat_gula': tingkatGula,
-        'subtotal': subtotal,
-        'biaya_bahan': biayaBahan,
-      };
+    'id_menu': menuId,
+    'nama_menu': namaMenu,
+    'jumlah': jumlah,
+    'tingkat_gula': tingkatGula,
+    'subtotal': subtotal,
+    'biaya_bahan': biayaBahan,
+  };
 
   factory PenjualanItem.fromMap(Map<String, dynamic> d) => PenjualanItem(
-        menuId: (d['id_menu'] as String?) ?? '',
-        namaMenu: (d['nama_menu'] as String?) ?? '',
-        jumlah: _keInt(d['jumlah']),
-        tingkatGula: (d['tingkat_gula'] as String?) ?? 'Normal',
-        subtotal: _keInt(d['subtotal']),
-        biayaBahan: _keInt(d['biaya_bahan']),
-      );
+    menuId: (d['id_menu'] as String?) ?? '',
+    namaMenu: (d['nama_menu'] as String?) ?? '',
+    jumlah: _keInt(d['jumlah']),
+    tingkatGula: (d['tingkat_gula'] as String?) ?? 'Normal',
+    subtotal: _keInt(d['subtotal']),
+    biayaBahan: _keInt(d['biaya_bahan']),
+  );
 }
 
 /// Status penjualan (Minggu 11).
@@ -252,51 +262,57 @@ class Penjualan {
   }
 
   /// Tingkat gula per menu, untuk mode ubah.
-  Map<String, String> get gula => {for (final i in items) i.menuId: i.tingkatGula};
+  Map<String, String> get gula => {
+    for (final i in items) i.menuId: i.tingkatGula,
+  };
 
   Penjualan salin({String? id, String? status}) => Penjualan(
-        id: id ?? this.id,
-        idPengguna: idPengguna,
-        tanggal: tanggal,
-        items: items,
-        total: total,
-        status: status ?? this.status,
-        diubahPada: diubahPada,
-        metodeBayar: metodeBayar,
-      );
+    id: id ?? this.id,
+    idPengguna: idPengguna,
+    tanggal: tanggal,
+    items: items,
+    total: total,
+    status: status ?? this.status,
+    diubahPada: diubahPada,
+    metodeBayar: metodeBayar,
+  );
 
-  int get totalBiayaBahan => items.fold(0, (sum, item) => sum + item.biayaBahan);
+  int get totalBiayaBahan =>
+      items.fold(0, (sum, item) => sum + item.biayaBahan);
 
   /// Laba kotor = total penjualan − total biaya bahan.
   int get labaKotor => total - totalBiayaBahan;
 
   Map<String, dynamic> toMap() => {
-        'id_penjualan': id,
-        'id_pengguna': idPengguna,
-        'total': total,
-        'biaya_bahan': totalBiayaBahan,
-        'laba_kotor': labaKotor,
-        'status': status,
-        'metode_bayar': metodeBayar,
-        'items': items.map((i) => i.toMap()).toList(),
-      };
+    'id_penjualan': id,
+    'id_pengguna': idPengguna,
+    'total': total,
+    'biaya_bahan': totalBiayaBahan,
+    'laba_kotor': labaKotor,
+    'status': status,
+    'metode_bayar': metodeBayar,
+    'items': items.map((i) => i.toMap()).toList(),
+  };
 
-  factory Penjualan.fromMap(String id, Map<String, dynamic> d,
-          {required DateTime tanggal, DateTime? diubahPada}) =>
-      Penjualan(
-        id: id,
-        idPengguna: (d['id_pengguna'] as String?) ?? '',
-        tanggal: tanggal,
-        // Dokumen Minggu 10 belum punya field status → dianggap Tercatat
-        status: (d['status'] as String?) ?? statusTercatat,
-        diubahPada: diubahPada,
-        // Penjualan sebelum Tahap A2 belum punya metode_bayar → dianggap Tunai
-        metodeBayar: (d['metode_bayar'] as String?) ?? metodeTunai,
-        total: _keInt(d['total']),
-        items: ((d['items'] as List?) ?? const [])
-            .map((i) => PenjualanItem.fromMap(Map<String, dynamic>.from(i as Map)))
-            .toList(),
-      );
+  factory Penjualan.fromMap(
+    String id,
+    Map<String, dynamic> d, {
+    required DateTime tanggal,
+    DateTime? diubahPada,
+  }) => Penjualan(
+    id: id,
+    idPengguna: (d['id_pengguna'] as String?) ?? '',
+    tanggal: tanggal,
+    // Dokumen Minggu 10 belum punya field status → dianggap Tercatat
+    status: (d['status'] as String?) ?? statusTercatat,
+    diubahPada: diubahPada,
+    // Penjualan sebelum Tahap A2 belum punya metode_bayar → dianggap Tunai
+    metodeBayar: (d['metode_bayar'] as String?) ?? metodeTunai,
+    total: _keInt(d['total']),
+    items: ((d['items'] as List?) ?? const [])
+        .map((i) => PenjualanItem.fromMap(Map<String, dynamic>.from(i as Map)))
+        .toList(),
+  );
 }
 
 /// Hasil percobaan menyimpan penjualan.
@@ -359,10 +375,42 @@ const List<Menu> menuAwal = [
 /// Bahan awal. Stok gula sengaja di bawah minimum agar status Menipis
 /// dan penolakan stok tidak cukup mudah didemokan.
 const List<Bahan> bahanAwal = [
-  Bahan(id: 'bahan1', nama: 'Teh', satuan: 'gram', stok: 110, stokMinimum: 100, hargaBeli: 25000, isiKemasan: 500),
-  Bahan(id: 'bahan2', nama: 'Gula', satuan: 'gram', stok: 110, stokMinimum: 200, hargaBeli: 15000, isiKemasan: 1000),
-  Bahan(id: 'bahan3', nama: 'Susu', satuan: 'ml', stok: 500, stokMinimum: 100, hargaBeli: 18000, isiKemasan: 1000),
-  Bahan(id: 'bahan4', nama: 'Gelas', satuan: 'pcs', stok: 200, stokMinimum: 50, hargaBeli: 15000, isiKemasan: 50),
+  Bahan(
+    id: 'bahan1',
+    nama: 'Teh',
+    satuan: 'gram',
+    stok: 110,
+    stokMinimum: 100,
+    hargaBeli: 25000,
+    isiKemasan: 500,
+  ),
+  Bahan(
+    id: 'bahan2',
+    nama: 'Gula',
+    satuan: 'gram',
+    stok: 110,
+    stokMinimum: 200,
+    hargaBeli: 15000,
+    isiKemasan: 1000,
+  ),
+  Bahan(
+    id: 'bahan3',
+    nama: 'Susu',
+    satuan: 'ml',
+    stok: 500,
+    stokMinimum: 100,
+    hargaBeli: 18000,
+    isiKemasan: 1000,
+  ),
+  Bahan(
+    id: 'bahan4',
+    nama: 'Gelas',
+    satuan: 'pcs',
+    stok: 200,
+    stokMinimum: 50,
+    hargaBeli: 15000,
+    isiKemasan: 50,
+  ),
 ];
 
 // ===== Fungsi bantu tampilan =====
@@ -431,21 +479,29 @@ int biayaBahanMenu(Menu menu, List<Bahan> daftarBahan) {
 }
 
 /// Kebutuhan tiap bahan untuk seluruh keranjang: bahanId → jumlah.
-Map<String, double> kebutuhanBahanKeranjang(Map<String, int> keranjang, List<Menu> daftarMenu) {
+Map<String, double> kebutuhanBahanKeranjang(
+  Map<String, int> keranjang,
+  List<Menu> daftarMenu,
+) {
   final hasil = <String, double>{};
   for (final entry in keranjang.entries) {
     if (entry.value <= 0) continue;
     final menu = cariMenu(daftarMenu, entry.key);
     if (menu == null) continue;
     for (final r in menu.resep) {
-      hasil[r.bahanId] = (hasil[r.bahanId] ?? 0) + r.jumlahPerGelas * entry.value;
+      hasil[r.bahanId] =
+          (hasil[r.bahanId] ?? 0) + r.jumlahPerGelas * entry.value;
     }
   }
   return hasil;
 }
 
 /// B3 — null bila stok cukup; pesan kekurangan bila tidak.
-String? cekKecukupanStok(Map<String, int> keranjang, List<Menu> daftarMenu, List<Bahan> daftarBahan) {
+String? cekKecukupanStok(
+  Map<String, int> keranjang,
+  List<Menu> daftarMenu,
+  List<Bahan> daftarBahan,
+) {
   final kebutuhan = kebutuhanBahanKeranjang(keranjang, daftarMenu);
   for (final butuh in kebutuhan.entries) {
     final bahan = _cariBahan(daftarBahan, butuh.key);
@@ -494,6 +550,16 @@ HasilSusun susunPenjualan({
     return const HasilSusun.gagal('Lengkapi data — pilih minimal 1 menu');
   }
 
+  // Tahap A3 — menu tanpa resep ditolak, walau tombolnya sudah dimatikan
+  for (final e in terpilih) {
+    final menu = cariMenu(daftarMenu, e.key);
+    if (menu != null && !menu.punyaResep) {
+      return HasilSusun.gagal(
+        '${menu.nama} belum punya resep — isi resep dulu sebelum dijual.',
+      );
+    }
+  }
+
   // B3 — validasi dulu sebelum menyusun perubahan
   final kekurangan = cekKecukupanStok(keranjang, daftarMenu, daftarBahan);
   if (kekurangan != null) return HasilSusun.gagal(kekurangan);
@@ -505,14 +571,16 @@ HasilSusun susunPenjualan({
     final menu = cariMenu(daftarMenu, e.key);
     if (menu == null) continue;
     final subtotal = menu.harga * e.value;
-    items.add(PenjualanItem(
-      menuId: menu.id,
-      namaMenu: menu.nama,
-      jumlah: e.value,
-      tingkatGula: gula[menu.id] ?? 'Normal',
-      subtotal: subtotal,
-      biayaBahan: biayaBahanMenu(menu, daftarBahan) * e.value,
-    ));
+    items.add(
+      PenjualanItem(
+        menuId: menu.id,
+        namaMenu: menu.nama,
+        jumlah: e.value,
+        tingkatGula: gula[menu.id] ?? 'Normal',
+        subtotal: subtotal,
+        biayaBahan: biayaBahanMenu(menu, daftarBahan) * e.value,
+      ),
+    );
     total += subtotal;
   }
   if (items.isEmpty) {
@@ -528,16 +596,18 @@ HasilSusun susunPenjualan({
     stokBaru[bahanId] = sisa < 0 ? 0 : sisa;
   });
 
-  return HasilSusun.berhasil(RencanaPenjualan(
-    Penjualan(
-      idPengguna: idPengguna,
-      tanggal: tanggal ?? DateTime.now(),
-      items: items,
-      total: total,
-      metodeBayar: metodeBayar,
+  return HasilSusun.berhasil(
+    RencanaPenjualan(
+      Penjualan(
+        idPengguna: idPengguna,
+        tanggal: tanggal ?? DateTime.now(),
+        items: items,
+        total: total,
+        metodeBayar: metodeBayar,
+      ),
+      stokBaru,
     ),
-    stokBaru,
-  ));
+  );
 }
 
 /// Tahap A2 — total penjualan per metode bayar, untuk Laporan.
@@ -550,12 +620,24 @@ Map<String, int> totalPerMetodeBayar(List<Penjualan> daftar) {
   return hasil;
 }
 
+/// Tahap A3 — label status menu di halaman Menu dan Penjualan.
+/// Resep kosong didahulukan: masalahnya data belum lengkap, bukan bahan habis.
+const String labelResepBelumDiisi = 'Resep belum diisi';
+
+String labelStatusMenu(Menu menu) {
+  if (!menu.punyaResep) return labelResepBelumDiisi;
+  if (!menu.ketersediaan) return 'Habis';
+  return 'Tersedia';
+}
+
 /// Validasi nama menu baru (dipakai form & layanan).
 String? validasiNamaMenu(String? value, List<Menu> daftarMenu) {
   final nama = value?.trim() ?? '';
   if (nama.isEmpty) return 'Nama menu tidak boleh kosong';
   if (nama.length < 3) return 'Nama menu minimal 3 karakter';
-  final sudahAda = daftarMenu.any((m) => m.nama.toLowerCase() == nama.toLowerCase());
+  final sudahAda = daftarMenu.any(
+    (m) => m.nama.toLowerCase() == nama.toLowerCase(),
+  );
   if (sudahAda) return 'Nama menu sudah ada, gunakan nama lain';
   return null;
 }
@@ -579,12 +661,17 @@ String? alasanTidakBoleh({
 }
 
 /// Daftar bahan dengan stok ditambah [kembali] (bahanId → jumlah).
-List<Bahan> stokDikembalikan(List<Bahan> daftarBahan, Map<String, double> kembali) => [
-      for (final b in daftarBahan) b.denganStok(b.stok + (kembali[b.id] ?? 0)),
-    ];
+List<Bahan> stokDikembalikan(
+  List<Bahan> daftarBahan,
+  Map<String, double> kembali,
+) => [for (final b in daftarBahan) b.denganStok(b.stok + (kembali[b.id] ?? 0))];
 
 /// Hapus/batalkan penjualan: stok baru tiap bahan setelah resep dikembalikan.
-Map<String, double> stokSetelahBatal(Penjualan lama, List<Menu> daftarMenu, List<Bahan> daftarBahan) {
+Map<String, double> stokSetelahBatal(
+  Penjualan lama,
+  List<Menu> daftarMenu,
+  List<Bahan> daftarBahan,
+) {
   final kembali = kebutuhanBahanKeranjang(lama.keranjang, daftarMenu);
   return {
     for (final b in stokDikembalikan(daftarBahan, kembali))

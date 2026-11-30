@@ -21,8 +21,8 @@ class LayananMemori implements LayananEsTeh {
     this.uidAktif = 'uji-1',
     List<Menu> menu = menuAwal,
     List<Bahan> bahan = bahanAwal,
-  })  : _menu = List.of(menu),
-        _bahan = List.of(bahan);
+  }) : _menu = List.of(menu),
+       _bahan = List.of(bahan);
 
   // Akses langsung untuk pemeriksaan di tes
   List<Menu> get menuSaatIni => List.unmodifiable(_menu);
@@ -43,17 +43,19 @@ class LayananMemori implements LayananEsTeh {
   Stream<Pengguna?> streamPenggunaSaya() => _pantau(() => _pengguna[uidAktif]);
 
   @override
-  Stream<List<Menu>> streamMenu() => _pantau(() => List<Menu>.unmodifiable(_menu));
+  Stream<List<Menu>> streamMenu() =>
+      _pantau(() => List<Menu>.unmodifiable(_menu));
 
   @override
-  Stream<List<Bahan>> streamBahan() => _pantau(() => List<Bahan>.unmodifiable(_bahan));
+  Stream<List<Bahan>> streamBahan() =>
+      _pantau(() => List<Bahan>.unmodifiable(_bahan));
 
   @override
   Stream<List<Penjualan>> streamPenjualanSaya() => _pantau(() {
-        final milikSaya = _penjualan.where((p) => p.idPengguna == uidAktif).toList()
-          ..sort((a, b) => b.tanggal.compareTo(a.tanggal));
-        return List<Penjualan>.unmodifiable(milikSaya);
-      });
+    final milikSaya = _penjualan.where((p) => p.idPengguna == uidAktif).toList()
+      ..sort((a, b) => b.tanggal.compareTo(a.tanggal));
+    return List<Penjualan>.unmodifiable(milikSaya);
+  });
 
   @override
   Future<void> simpanPenggunaSaatLogin({
@@ -124,7 +126,10 @@ class LayananMemori implements LayananEsTeh {
     }
     _penjualan.add(rencana.penjualan.salin(id: 'jual-${++_nomor}'));
     _beriTahu();
-    return HasilSimpan(true, 'Penjualan tersimpan — Total ${formatRupiah(rencana.penjualan.total)}');
+    return HasilSimpan(
+      true,
+      'Penjualan tersimpan — Total ${formatRupiah(rencana.penjualan.total)}',
+    );
   }
 
   /// Khusus tes: mengganti status penjualan (di aplikasi asli lewat Console).
@@ -153,7 +158,11 @@ class LayananMemori implements LayananEsTeh {
     final i = _penjualan.indexWhere((p) => p.id == idPenjualan);
     if (i < 0) return const HasilSimpan(false, 'Penjualan tidak ditemukan.');
     final lama = _penjualan[i];
-    final alasan = alasanTidakBoleh(penjualan: lama, uidAktif: uidAktif, aksi: 'diubah');
+    final alasan = alasanTidakBoleh(
+      penjualan: lama,
+      uidAktif: uidAktif,
+      aksi: 'diubah',
+    );
     if (alasan != null) return HasilSimpan(false, alasan);
 
     final hasil = susunUbahPenjualan(
@@ -170,7 +179,10 @@ class LayananMemori implements LayananEsTeh {
     _terapkanStok(rencana.stokBaru);
     _penjualan[i] = rencana.penjualan;
     _beriTahu();
-    return HasilSimpan(true, 'Perubahan tersimpan — Total ${formatRupiah(rencana.penjualan.total)}');
+    return HasilSimpan(
+      true,
+      'Perubahan tersimpan — Total ${formatRupiah(rencana.penjualan.total)}',
+    );
   }
 
   @override
@@ -181,12 +193,19 @@ class LayananMemori implements LayananEsTeh {
     final i = _penjualan.indexWhere((p) => p.id == idPenjualan);
     if (i < 0) return const HasilSimpan(false, 'Penjualan tidak ditemukan.');
     final lama = _penjualan[i];
-    final alasan = alasanTidakBoleh(penjualan: lama, uidAktif: uidAktif, aksi: 'dihapus');
+    final alasan = alasanTidakBoleh(
+      penjualan: lama,
+      uidAktif: uidAktif,
+      aksi: 'dihapus',
+    );
     if (alasan != null) return HasilSimpan(false, alasan);
 
     _terapkanStok(stokSetelahBatal(lama, daftarMenu, _bahan));
     _penjualan.removeAt(i);
     _beriTahu();
-    return const HasilSimpan(true, 'Penjualan dihapus — stok bahan dikembalikan');
+    return const HasilSimpan(
+      true,
+      'Penjualan dihapus — stok bahan dikembalikan',
+    );
   }
 }

@@ -16,13 +16,16 @@ class LayananFirestore implements LayananEsTeh {
   final FirebaseAuth _auth;
 
   LayananFirestore({FirebaseFirestore? db, FirebaseAuth? auth})
-      : _db = db ?? FirebaseFirestore.instance,
-        _auth = auth ?? FirebaseAuth.instance;
+    : _db = db ?? FirebaseFirestore.instance,
+      _auth = auth ?? FirebaseAuth.instance;
 
-  CollectionReference<Map<String, dynamic>> get _users => _db.collection('users');
+  CollectionReference<Map<String, dynamic>> get _users =>
+      _db.collection('users');
   CollectionReference<Map<String, dynamic>> get _menu => _db.collection('menu');
-  CollectionReference<Map<String, dynamic>> get _bahan => _db.collection('bahan');
-  CollectionReference<Map<String, dynamic>> get _penjualan => _db.collection('penjualan');
+  CollectionReference<Map<String, dynamic>> get _bahan =>
+      _db.collection('bahan');
+  CollectionReference<Map<String, dynamic>> get _penjualan =>
+      _db.collection('penjualan');
 
   /// Timestamp dari server; null selama tulisan masih menunggu konfirmasi
   /// (dianggap "baru saja").
@@ -45,7 +48,13 @@ class LayananFirestore implements LayananEsTeh {
   Stream<List<Menu>> streamMenu() {
     return _menu.snapshots().map((snap) {
       final daftar = snap.docs
-          .map((d) => Menu.fromMap(d.id, d.data(), dibuatPada: _waktu(d.data()['dibuat_pada'])))
+          .map(
+            (d) => Menu.fromMap(
+              d.id,
+              d.data(),
+              dibuatPada: _waktu(d.data()['dibuat_pada']),
+            ),
+          )
           .toList();
       // Terbaru di atas; data awal (waktu sama) diurutkan menurut ID.
       daftar.sort((a, b) {
@@ -59,8 +68,9 @@ class LayananFirestore implements LayananEsTeh {
   @override
   Stream<List<Bahan>> streamBahan() {
     return _bahan.snapshots().map((snap) {
-      final daftar = snap.docs.map((d) => Bahan.fromMap(d.id, d.data())).toList()
-        ..sort((a, b) => a.id.compareTo(b.id));
+      final daftar =
+          snap.docs.map((d) => Bahan.fromMap(d.id, d.data())).toList()
+            ..sort((a, b) => a.id.compareTo(b.id));
       return daftar;
     });
   }
@@ -71,20 +81,25 @@ class LayananFirestore implements LayananEsTeh {
   Stream<List<Penjualan>> streamPenjualanSaya() {
     final user = _auth.currentUser;
     if (user == null) return Stream.value(const []);
-    return _penjualan.where('id_pengguna', isEqualTo: user.uid).snapshots().map((snap) {
-      final daftar = snap.docs
-          .map((d) => Penjualan.fromMap(
-                d.id,
-                d.data(),
-                tanggal: _waktu(d.data()['tanggal']),
-                diubahPada: d.data()['diubah_pada'] is Timestamp
-                    ? (d.data()['diubah_pada'] as Timestamp).toDate()
-                    : null,
-              ))
-          .toList()
-        ..sort((a, b) => b.tanggal.compareTo(a.tanggal));
-      return daftar;
-    });
+    return _penjualan.where('id_pengguna', isEqualTo: user.uid).snapshots().map(
+      (snap) {
+        final daftar =
+            snap.docs
+                .map(
+                  (d) => Penjualan.fromMap(
+                    d.id,
+                    d.data(),
+                    tanggal: _waktu(d.data()['tanggal']),
+                    diubahPada: d.data()['diubah_pada'] is Timestamp
+                        ? (d.data()['diubah_pada'] as Timestamp).toDate()
+                        : null,
+                  ),
+                )
+                .toList()
+              ..sort((a, b) => b.tanggal.compareTo(a.tanggal));
+        return daftar;
+      },
+    );
   }
 
   // ===== CREATE =====
@@ -135,7 +150,10 @@ class LayananFirestore implements LayananEsTeh {
     final batch = _db.batch();
     if (cekMenu.docs.isEmpty) {
       for (final m in menuAwal) {
-        batch.set(_menu.doc(m.id), {...m.toMap(), 'dibuat_pada': FieldValue.serverTimestamp()});
+        batch.set(_menu.doc(m.id), {
+          ...m.toMap(),
+          'dibuat_pada': FieldValue.serverTimestamp(),
+        });
       }
     }
     if (cekBahan.docs.isEmpty) {
@@ -191,9 +209,13 @@ class LayananFirestore implements LayananEsTeh {
     String metodeBayar = metodeTunai,
   }) async {
     final user = _auth.currentUser;
-    if (user == null) return const HasilSimpan(false, 'Sesi berakhir. Silakan masuk kembali.');
+    if (user == null)
+      return const HasilSimpan(false, 'Sesi berakhir. Silakan masuk kembali.');
 
-    final idBahan = kebutuhanBahanKeranjang(keranjang, daftarMenu).keys.toList();
+    final idBahan = kebutuhanBahanKeranjang(
+      keranjang,
+      daftarMenu,
+    ).keys.toList();
     final ref = _penjualan.doc();
 
     try {
@@ -237,7 +259,10 @@ class LayananFirestore implements LayananEsTeh {
   // ===== UPDATE & DELETE (Minggu 11) =====
 
   /// Baca bahan-bahan tertentu di dalam transaction.
-  Future<List<Bahan>> _bacaBahan(Transaction tx, Iterable<String> idBahan) async {
+  Future<List<Bahan>> _bacaBahan(
+    Transaction tx,
+    Iterable<String> idBahan,
+  ) async {
     final hasil = <Bahan>[];
     for (final id in idBahan) {
       final snap = await tx.get(_bahan.doc(id));
@@ -260,17 +285,27 @@ class LayananFirestore implements LayananEsTeh {
     String? metodeBayar,
   }) async {
     final user = _auth.currentUser;
-    if (user == null) return const HasilSimpan(false, 'Sesi berakhir. Silakan masuk kembali.');
+    if (user == null)
+      return const HasilSimpan(false, 'Sesi berakhir. Silakan masuk kembali.');
     final ref = _penjualan.doc(idPenjualan);
 
     try {
       return await _db.runTransaction<HasilSimpan>((tx) async {
         final snap = await tx.get(ref);
         final data = snap.data();
-        if (data == null) return const HasilSimpan(false, 'Penjualan tidak ditemukan.');
-        final lama = Penjualan.fromMap(snap.id, data, tanggal: _waktu(data['tanggal']));
+        if (data == null)
+          return const HasilSimpan(false, 'Penjualan tidak ditemukan.');
+        final lama = Penjualan.fromMap(
+          snap.id,
+          data,
+          tanggal: _waktu(data['tanggal']),
+        );
 
-        final alasan = alasanTidakBoleh(penjualan: lama, uidAktif: user.uid, aksi: 'diubah');
+        final alasan = alasanTidakBoleh(
+          penjualan: lama,
+          uidAktif: user.uid,
+          aksi: 'diubah',
+        );
         if (alasan != null) return HasilSimpan(false, alasan);
 
         final idBahan = {
@@ -302,7 +337,10 @@ class LayananFirestore implements LayananEsTeh {
           'metode_bayar': baru.metodeBayar,
           'diubah_pada': FieldValue.serverTimestamp(),
         });
-        return HasilSimpan(true, 'Perubahan tersimpan — Total ${formatRupiah(baru.total)}');
+        return HasilSimpan(
+          true,
+          'Perubahan tersimpan — Total ${formatRupiah(baru.total)}',
+        );
       });
     } on FirebaseException catch (e) {
       return HasilSimpan(false, pesanGagalFirestore(e.code));
@@ -317,27 +355,43 @@ class LayananFirestore implements LayananEsTeh {
     required List<Menu> daftarMenu,
   }) async {
     final user = _auth.currentUser;
-    if (user == null) return const HasilSimpan(false, 'Sesi berakhir. Silakan masuk kembali.');
+    if (user == null)
+      return const HasilSimpan(false, 'Sesi berakhir. Silakan masuk kembali.');
     final ref = _penjualan.doc(idPenjualan);
 
     try {
       return await _db.runTransaction<HasilSimpan>((tx) async {
         final snap = await tx.get(ref);
         final data = snap.data();
-        if (data == null) return const HasilSimpan(false, 'Penjualan tidak ditemukan.');
-        final lama = Penjualan.fromMap(snap.id, data, tanggal: _waktu(data['tanggal']));
+        if (data == null)
+          return const HasilSimpan(false, 'Penjualan tidak ditemukan.');
+        final lama = Penjualan.fromMap(
+          snap.id,
+          data,
+          tanggal: _waktu(data['tanggal']),
+        );
 
-        final alasan = alasanTidakBoleh(penjualan: lama, uidAktif: user.uid, aksi: 'dihapus');
+        final alasan = alasanTidakBoleh(
+          penjualan: lama,
+          uidAktif: user.uid,
+          aksi: 'dihapus',
+        );
         if (alasan != null) return HasilSimpan(false, alasan);
 
-        final idBahan = kebutuhanBahanKeranjang(lama.keranjang, daftarMenu).keys;
+        final idBahan = kebutuhanBahanKeranjang(
+          lama.keranjang,
+          daftarMenu,
+        ).keys;
         final bahanTerbaru = await _bacaBahan(tx, idBahan);
 
         stokSetelahBatal(lama, daftarMenu, bahanTerbaru).forEach((id, stok) {
           tx.update(_bahan.doc(id), {'stok': stok});
         });
         tx.delete(ref);
-        return const HasilSimpan(true, 'Penjualan dihapus — stok bahan dikembalikan');
+        return const HasilSimpan(
+          true,
+          'Penjualan dihapus — stok bahan dikembalikan',
+        );
       });
     } on FirebaseException catch (e) {
       return HasilSimpan(false, pesanGagalFirestore(e.code));

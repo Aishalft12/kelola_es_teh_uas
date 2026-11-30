@@ -42,53 +42,55 @@ class _StokBahanPageState extends State<StokBahanPage> {
             child: StreamBuilder<List<Bahan>>(
               stream: _streamBahan,
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
                   return const MemuatData();
                 }
                 if (snapshot.hasError) return const GagalMemuat();
                 final daftarBahan = snapshot.data ?? const <Bahan>[];
                 return daftarBahan.isEmpty
-                ? const KeadaanKosong(
-                    ikon: Icons.inventory_2_outlined,
-                    pesan: 'Belum ada bahan.\nTambahkan bahan baku pertama.',
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: daftarBahan.length,
-                    itemBuilder: (context, i) {
-                      final bahan = daftarBahan[i];
-                      final status = statusStok(bahan);
-                      return Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.inventory_2),
-                          title: Text(
-                            bahan.nama,
-                            style: const TextStyle(fontSize: 16),
-                          ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SizedBox(height: 4),
-                              Text(
-                                'Stok: ${formatJumlah(bahan.stok)} ${bahan.satuan} • Min: ${formatJumlah(bahan.stokMinimum)} ${bahan.satuan}',
-                                style: const TextStyle(fontSize: 14),
+                    ? const KeadaanKosong(
+                        ikon: Icons.inventory_2_outlined,
+                        pesan:
+                            'Belum ada bahan.\nTambahkan bahan baku pertama.',
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: daftarBahan.length,
+                        itemBuilder: (context, i) {
+                          final bahan = daftarBahan[i];
+                          final status = statusStok(bahan);
+                          return Card(
+                            child: ListTile(
+                              leading: const Icon(Icons.inventory_2),
+                              title: Text(
+                                bahan.nama,
+                                style: const TextStyle(fontSize: 16),
                               ),
-                              const SizedBox(height: 8),
-                              StatusBadge(status: status),
-                            ],
-                          ),
-                          // Biaya per satuan — dasar perhitungan laba kotor
-                          trailing: Text(
-                            '${formatRupiah(bahan.biayaPerSatuan.round())}/${bahan.satuan}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppColors.textSecondary,
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Stok: ${formatJumlah(bahan.stok)} ${bahan.satuan} • Min: ${formatJumlah(bahan.stokMinimum)} ${bahan.satuan}',
+                                    style: const TextStyle(fontSize: 14),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  StatusBadge(status: status),
+                                ],
+                              ),
+                              // Biaya per satuan — dasar perhitungan laba kotor
+                              trailing: Text(
+                                '${formatRupiah(bahan.biayaPerSatuan.round())}/${bahan.satuan}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
+                          );
+                        },
                       );
-                    },
-                  );
               },
             ),
           ),

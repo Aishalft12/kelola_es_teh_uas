@@ -16,11 +16,16 @@ void main() {
   // Helper: pump aplikasi dan navigasi ke halaman Menu
   // Minggu 12: layar ponsel yang tinggi, supaya kartu panduan alur di Menu
   // tidak mendorong daftar menu keluar layar uji.
-  Future<void> pumpAplikasi(WidgetTester tester, {Size ukuran = const Size(420, 1400)}) async {
+  Future<void> pumpAplikasi(
+    WidgetTester tester, {
+    Size ukuran = const Size(420, 1400),
+  }) async {
     tester.view.physicalSize = ukuran;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(EsTehApp(layanan: layanan, halamanAwal: const HalamanUtama()));
+    await tester.pumpWidget(
+      EsTehApp(layanan: layanan, halamanAwal: const HalamanUtama()),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -50,63 +55,61 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Kasus 2: Nama kurang dari 3 karakter — validasi menolak',
-    (WidgetTester tester) async {
-      await bukaFormTambahMenu(tester);
+  testWidgets('Kasus 2: Nama kurang dari 3 karakter — validasi menolak', (
+    WidgetTester tester,
+  ) async {
+    await bukaFormTambahMenu(tester);
 
-      // Isi nama hanya 2 karakter
-      await tester.enterText(find.byType(TextFormField).first, 'Es');
+    // Isi nama hanya 2 karakter
+    await tester.enterText(find.byType(TextFormField).first, 'Es');
 
-      // Pilih kategori
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Es Teh').last);
-      await tester.pumpAndSettle();
+    // Pilih kategori
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Es Teh').last);
+    await tester.pumpAndSettle();
 
-      // Isi harga valid
-      await tester.enterText(
-        find.widgetWithIcon(TextFormField, Icons.attach_money),
-        '5000',
-      );
+    // Isi harga valid
+    await tester.enterText(
+      find.widgetWithIcon(TextFormField, Icons.attach_money),
+      '5000',
+    );
 
-      // Tap Simpan
-      await tester.tap(find.text('Simpan Menu'));
-      await tester.pumpAndSettle();
+    // Tap Simpan
+    await tester.tap(find.text('Simpan Menu'));
+    await tester.pumpAndSettle();
 
-      // Pesan error untuk nama terlalu pendek
-      expect(find.text('Nama menu minimal 3 karakter'), findsOneWidget);
-    },
-  );
+    // Pesan error untuk nama terlalu pendek
+    expect(find.text('Nama menu minimal 3 karakter'), findsOneWidget);
+  });
 
-  testWidgets(
-    'Kasus 3: Harga bukan angka — validasi menolak',
-    (WidgetTester tester) async {
-      await bukaFormTambahMenu(tester);
+  testWidgets('Kasus 3: Harga bukan angka — validasi menolak', (
+    WidgetTester tester,
+  ) async {
+    await bukaFormTambahMenu(tester);
 
-      // Isi nama valid
-      await tester.enterText(find.byType(TextFormField).first, 'Es Teh Melon');
+    // Isi nama valid
+    await tester.enterText(find.byType(TextFormField).first, 'Es Teh Melon');
 
-      // Pilih kategori
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Es Teh').last);
-      await tester.pumpAndSettle();
+    // Pilih kategori
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Es Teh').last);
+    await tester.pumpAndSettle();
 
-      // Isi harga dengan teks (bukan angka)
-      await tester.enterText(
-        find.widgetWithIcon(TextFormField, Icons.attach_money),
-        'mahal',
-      );
+    // Isi harga dengan teks (bukan angka)
+    await tester.enterText(
+      find.widgetWithIcon(TextFormField, Icons.attach_money),
+      'mahal',
+    );
 
-      // Tap Simpan
-      await tester.tap(find.text('Simpan Menu'));
-      await tester.pumpAndSettle();
+    // Tap Simpan
+    await tester.tap(find.text('Simpan Menu'));
+    await tester.pumpAndSettle();
 
-      // Pesan error untuk harga bukan angka
-      expect(find.text('Harga harus berupa angka'), findsOneWidget);
-    },
-  );
+    // Pesan error untuk harga bukan angka
+    expect(find.text('Harga harus berupa angka'), findsOneWidget);
+  });
 
   testWidgets(
     'Kasus 4: Harga di bawah batas minimum (Rp 1.000) — validasi menolak',
@@ -144,7 +147,9 @@ void main() {
 
       // Isi nama valid
       await tester.enterText(
-          find.byType(TextFormField).first, 'Es Teh Premium');
+        find.byType(TextFormField).first,
+        'Es Teh Premium',
+      );
 
       // Pilih kategori
       await tester.tap(find.byType(DropdownButtonFormField<String>));
@@ -195,8 +200,10 @@ void main() {
       await tester.pumpAndSettle();
 
       // SnackBar sukses harus tampil
-      expect(find.text('Menu "Es Teh Melon" berhasil ditambahkan'),
-          findsOneWidget);
+      expect(
+        find.text('Menu "Es Teh Melon" berhasil ditambahkan'),
+        findsOneWidget,
+      );
 
       // Kembali ke halaman daftar
       await tester.pumpAndSettle();
@@ -209,41 +216,39 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Kasus 7: Nama duplikat — validasi menolak',
-    (WidgetTester tester) async {
-      await bukaFormTambahMenu(tester);
+  testWidgets('Kasus 7: Nama duplikat — validasi menolak', (
+    WidgetTester tester,
+  ) async {
+    await bukaFormTambahMenu(tester);
 
-      // Isi nama yang sudah ada di data simulasi
-      await tester.enterText(
-          find.byType(TextFormField).first, 'Es Teh Manis');
+    // Isi nama yang sudah ada di data simulasi
+    await tester.enterText(find.byType(TextFormField).first, 'Es Teh Manis');
 
-      // Pilih kategori
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Es Teh').last);
-      await tester.pumpAndSettle();
+    // Pilih kategori
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Es Teh').last);
+    await tester.pumpAndSettle();
 
-      // Isi harga valid
-      await tester.enterText(
-        find.widgetWithIcon(TextFormField, Icons.attach_money),
-        '5000',
-      );
+    // Isi harga valid
+    await tester.enterText(
+      find.widgetWithIcon(TextFormField, Icons.attach_money),
+      '5000',
+    );
 
-      // Tap Simpan
-      await tester.tap(find.text('Simpan Menu'));
-      await tester.pumpAndSettle();
+    // Tap Simpan
+    await tester.tap(find.text('Simpan Menu'));
+    await tester.pumpAndSettle();
 
-      // Pesan error untuk nama duplikat
-      expect(find.text('Nama menu sudah ada, gunakan nama lain'),
-          findsOneWidget);
-    },
-  );
+    // Pesan error untuk nama duplikat
+    expect(find.text('Nama menu sudah ada, gunakan nama lain'), findsOneWidget);
+  });
 
   // === Tes dari Minggu 6 (tetap dipertahankan) ===
 
-  testWidgets('Aplikasi menampilkan halaman Menu dan Resep',
-      (WidgetTester tester) async {
+  testWidgets('Aplikasi menampilkan halaman Menu dan Resep', (
+    WidgetTester tester,
+  ) async {
     await pumpAplikasi(tester);
 
     expect(find.text('Menu dan Resep'), findsOneWidget);
@@ -252,8 +257,9 @@ void main() {
     expect(find.text('Es Teh Lemon'), findsOneWidget);
   });
 
-  testWidgets('NavigationBar memiliki 4 tujuan utama',
-      (WidgetTester tester) async {
+  testWidgets('NavigationBar memiliki 4 tujuan utama', (
+    WidgetTester tester,
+  ) async {
     await pumpAplikasi(tester);
 
     expect(find.text('Menu'), findsWidgets);
@@ -262,15 +268,17 @@ void main() {
     expect(find.text('Laporan'), findsWidgets);
   });
 
-  testWidgets('Tombol Tambah Menu tampil di halaman Menu',
-      (WidgetTester tester) async {
+  testWidgets('Tombol Tambah Menu tampil di halaman Menu', (
+    WidgetTester tester,
+  ) async {
     await pumpAplikasi(tester);
 
     expect(find.text('Tambah Menu'), findsOneWidget);
   });
 
-  testWidgets('Klik menu membuka halaman Resep dengan tombol Kembali',
-      (WidgetTester tester) async {
+  testWidgets('Klik menu membuka halaman Resep dengan tombol Kembali', (
+    WidgetTester tester,
+  ) async {
     await pumpAplikasi(tester);
 
     await tester.tap(find.text('Es Teh Manis'));
@@ -310,7 +318,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('Hapus lalu Batal — dialog tertutup, data tetap ada', (tester) async {
+    testWidgets('Hapus lalu Batal — dialog tertutup, data tetap ada', (
+      tester,
+    ) async {
       await bukaLaporanDenganSatuPenjualan(tester);
       await pilihAksi(tester, 'Hapus');
 
@@ -322,7 +332,9 @@ void main() {
       expect(layanan.semuaPenjualan.length, 1);
     });
 
-    testWidgets('Hapus dengan konfirmasi — data hilang, SnackBar berhasil', (tester) async {
+    testWidgets('Hapus dengan konfirmasi — data hilang, SnackBar berhasil', (
+      tester,
+    ) async {
       await bukaLaporanDenganSatuPenjualan(tester);
       await pilihAksi(tester, 'Hapus');
 
@@ -330,10 +342,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(layanan.semuaPenjualan, isEmpty);
-      expect(find.text('Penjualan dihapus — stok bahan dikembalikan'), findsOneWidget);
+      expect(
+        find.text('Penjualan dihapus — stok bahan dikembalikan'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('Ubah — halaman yang sama terisi data lama, lalu tersimpan', (tester) async {
+    testWidgets('Ubah — halaman yang sama terisi data lama, lalu tersimpan', (
+      tester,
+    ) async {
       await bukaLaporanDenganSatuPenjualan(tester);
       await pilihAksi(tester, 'Ubah');
 
@@ -344,7 +361,10 @@ void main() {
       await tester.tap(find.text('Simpan Perubahan'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Perubahan tersimpan — Total Rp 10.000'), findsOneWidget);
+      expect(
+        find.text('Perubahan tersimpan — Total Rp 10.000'),
+        findsOneWidget,
+      );
       expect(layanan.semuaPenjualan.single.diubahPada, isNotNull);
     });
 

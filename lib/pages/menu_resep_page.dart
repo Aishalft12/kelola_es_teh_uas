@@ -43,7 +43,9 @@ class _MenuResepPageState extends State<MenuResepPage> {
     // Setelah tersimpan, StreamBuilder otomatis menampilkan menu baru.
     await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (context) => MenuFormPage(daftarMenu: _menuTerakhir)),
+      MaterialPageRoute(
+        builder: (context) => MenuFormPage(daftarMenu: _menuTerakhir),
+      ),
     );
   }
 
@@ -66,7 +68,9 @@ class _MenuResepPageState extends State<MenuResepPage> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 color: AppColors.primary.withValues(alpha: 0.08),
                 child: Text(
-                  nama == null || nama.isEmpty ? 'Halo, selamat datang' : 'Halo, $nama',
+                  nama == null || nama.isEmpty
+                      ? 'Halo, selamat datang'
+                      : 'Halo, $nama',
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -82,7 +86,8 @@ class _MenuResepPageState extends State<MenuResepPage> {
             child: StreamBuilder<List<Menu>>(
               stream: _streamMenu,
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
                   return const MemuatData();
                 }
                 if (snapshot.hasError) return const GagalMemuat();
@@ -104,23 +109,34 @@ class _MenuResepPageState extends State<MenuResepPage> {
                       child: ListTile(
                         leading: Icon(
                           Icons.local_cafe,
-                          color: menu.ketersediaan ? AppColors.primary : AppColors.textSecondary,
+                          color: menu.bisaDijual
+                              ? AppColors.primary
+                              : AppColors.textSecondary,
                         ),
-                        title: Text(menu.nama, style: const TextStyle(fontSize: 16)),
+                        title: Text(
+                          menu.nama,
+                          style: const TextStyle(fontSize: 16),
+                        ),
                         subtitle: Text(
                           '${menu.kategori} • ${formatRupiah(menu.harga)}',
                           style: const TextStyle(fontSize: 14),
                         ),
                         trailing: Text(
-                          menu.ketersediaan ? 'Tersedia' : 'Habis',
+                          labelStatusMenu(menu),
                           style: TextStyle(
                             fontSize: 12,
-                            color: menu.ketersediaan ? AppColors.success : AppColors.error,
+                            color: !menu.punyaResep
+                                ? AppColors.warning
+                                : menu.ketersediaan
+                                ? AppColors.success
+                                : AppColors.error,
                           ),
                         ),
                         onTap: () => Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (context) => ResepPage(menu: menu)),
+                          MaterialPageRoute(
+                            builder: (context) => ResepPage(menu: menu),
+                          ),
                         ),
                       ),
                     );

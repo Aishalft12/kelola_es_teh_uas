@@ -8,11 +8,7 @@ class KeadaanKosong extends StatelessWidget {
   final IconData ikon;
   final String pesan;
 
-  const KeadaanKosong({
-    super.key,
-    required this.ikon,
-    required this.pesan,
-  });
+  const KeadaanKosong({super.key, required this.ikon, required this.pesan});
 
   @override
   Widget build(BuildContext context) {
@@ -22,11 +18,7 @@ class KeadaanKosong extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              ikon,
-              size: 64,
-              color: AppColors.textSecondary,
-            ),
+            Icon(ikon, size: 64, color: AppColors.textSecondary),
             const SizedBox(height: 16),
             Text(
               pesan,

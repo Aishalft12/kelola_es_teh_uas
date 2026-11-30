@@ -403,7 +403,7 @@ selesai dari awal sampai akhir, konsisten di ponsel dan web dari satu basis kode
 | # | Layar | Aksi pengguna | Data | Umpan balik |
 |---|---|---|---|---|
 | 1 | Menu (beranda) | Baca panduan langkah, tekan **Mulai Catat Penjualan** | `menu` (stream) | Pindah ke tab Penjualan |
-| 2 | Penjualan | Atur jumlah (+/−) dan tingkat gula | `menu`, `bahan` (stream) | Total, biaya bahan, dan laba kotor langsung terhitung |
+| 2 | Penjualan | Atur jumlah (+/−), tingkat gula, dan cara bayar (Tunai/QRIS) | `menu`, `bahan` (stream) | Total, biaya bahan, dan laba kotor langsung terhitung |
 | 3 | Penjualan | Tekan **Simpan Penjualan** | `penjualan` dibuat, `bahan.stok` berkurang (transaction) | Berhasil: SnackBar hijau. Gagal (stok kurang): SnackBar merah, **tetap di Penjualan** |
 | 4 | Laporan (riwayat) | — (otomatis dibuka setelah simpan berhasil) | `penjualan` milik pengguna (stream) | Penjualan baru langsung tampil di Rincian |
 | 5 | Laporan → Ubah/Hapus | ⋮ → Ubah (halaman Penjualan mode ubah) atau Hapus (dialog) | `update()` / `delete()` | Daftar dan stok terbarui tanpa refresh |
@@ -460,7 +460,7 @@ Perbaikan kecil yang aturannya sudah pasti dari Bab I. Setiap poin diuji lalu di
 |---|---|---|---|
 | A1 | Takaran resep menampilkan satuan dari data bahan ("5 gram per gelas") | Tes otomatis + manual | Selesai |
 | A2 | Pilihan bayar Tunai / QRIS disimpan di transaksi (`metode_bayar`); Laporan menampilkan total tunai dan total QRIS | Tes otomatis + manual | Selesai |
-| A3 | Merapikan tulisan alur pencatatan di beranda | — | Ditunda |
+| A3 | Tulisan alur di beranda: "Atur jumlah & cara bayar"; menu tanpa resep berlabel "Resep belum diisi" dan tidak bisa dijual | Tes otomatis + manual | Selesai |
 | A4 | Hapus penjualan mengembalikan stok bahan | Manual (fitur sudah ada sejak Minggu 11) | Sesuai, tanpa perubahan kode |
 
 ### A1 — Satuan di resep

@@ -30,8 +30,14 @@ void main() {
     });
 
     test('Ulangi password harus sama', () {
-      expect(validasiUlangiPassword('', 'rahasia1'), 'Ulangi password terlebih dahulu');
-      expect(validasiUlangiPassword('rahasia2', 'rahasia1'), 'Password tidak sama');
+      expect(
+        validasiUlangiPassword('', 'rahasia1'),
+        'Ulangi password terlebih dahulu',
+      );
+      expect(
+        validasiUlangiPassword('rahasia2', 'rahasia1'),
+        'Password tidak sama',
+      );
       expect(validasiUlangiPassword('rahasia1', 'rahasia1'), isNull);
     });
   });
@@ -45,16 +51,30 @@ void main() {
     });
 
     test('Kode lain diterjemahkan', () {
-      expect(pesanKesalahanAuth('email-already-in-use'), 'Email sudah terdaftar. Silakan masuk.');
-      expect(pesanKesalahanAuth('weak-password'), 'Password terlalu lemah, minimal 6 karakter');
-      expect(pesanKesalahanAuth('network-request-failed'), 'Tidak dapat terhubung. Periksa koneksi internet.');
-      expect(pesanKesalahanAuth('operation-not-allowed'), 'Login email/password belum diaktifkan');
+      expect(
+        pesanKesalahanAuth('email-already-in-use'),
+        'Email sudah terdaftar. Silakan masuk.',
+      );
+      expect(
+        pesanKesalahanAuth('weak-password'),
+        'Password terlalu lemah, minimal 6 karakter',
+      );
+      expect(
+        pesanKesalahanAuth('network-request-failed'),
+        'Tidak dapat terhubung. Periksa koneksi internet.',
+      );
+      expect(
+        pesanKesalahanAuth('operation-not-allowed'),
+        'Login email/password belum diaktifkan',
+      );
     });
   });
 
   group('Halaman Masuk', () {
     Future<void> buka(WidgetTester tester) async {
-      await tester.pumpWidget(EsTehApp(layanan: LayananMemori(), halamanAwal: const MasukPage()));
+      await tester.pumpWidget(
+        EsTehApp(layanan: LayananMemori(), halamanAwal: const MasukPage()),
+      );
       await tester.pumpAndSettle();
     }
 
@@ -70,7 +90,9 @@ void main() {
       expect(find.text('Password tidak boleh kosong'), findsOneWidget);
     });
 
-    testWidgets('Email tidak valid dan password pendek ditolak', (tester) async {
+    testWidgets('Email tidak valid dan password pendek ditolak', (
+      tester,
+    ) async {
       await buka(tester);
       await tester.enterText(find.byKey(const Key('kolom-email')), 'aisha@');
       await tester.enterText(find.byKey(const Key('kolom-password')), '123');
@@ -92,10 +114,19 @@ void main() {
       expect(find.byKey(const Key('kolom-ulangi')), findsOneWidget);
       expect(find.byKey(const Key('kolom-nama')), findsOneWidget);
 
-      await tester.enterText(find.byKey(const Key('kolom-nama')), 'Aisha Lufita');
+      await tester.enterText(
+        find.byKey(const Key('kolom-nama')),
+        'Aisha Lufita',
+      );
 
-      await tester.enterText(find.byKey(const Key('kolom-email')), 'pemilik@esteh.id');
-      await tester.enterText(find.byKey(const Key('kolom-password')), 'rahasia1');
+      await tester.enterText(
+        find.byKey(const Key('kolom-email')),
+        'pemilik@esteh.id',
+      );
+      await tester.enterText(
+        find.byKey(const Key('kolom-password')),
+        'rahasia1',
+      );
       await tester.enterText(find.byKey(const Key('kolom-ulangi')), 'rahasia2');
       // Form mode Daftar lebih panjang: gulir dulu agar tombol terlihat
       await tester.ensureVisible(find.byKey(const Key('tombol-kirim')));

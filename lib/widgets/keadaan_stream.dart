@@ -17,7 +17,7 @@ class GagalMemuat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const KeadaanKosong(
-        ikon: Icons.cloud_off,
-        pesan: 'Data gagal dimuat.\nPeriksa koneksi internet lalu coba lagi.',
-      );
+    ikon: Icons.cloud_off,
+    pesan: 'Data gagal dimuat.\nPeriksa koneksi internet lalu coba lagi.',
+  );
 }

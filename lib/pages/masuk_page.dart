@@ -62,14 +62,16 @@ class _MasukPageState extends State<MasukPage> {
 
     try {
       if (_modeDaftar) {
-        final kredensial = await FirebaseAuth.instance.createUserWithEmailAndPassword(
-          email: email,
-          password: password,
-        );
+        final kredensial = await FirebaseAuth.instance
+            .createUserWithEmailAndPassword(email: email, password: password);
         // Minggu 10: simpan profil ke users/{uid} beserta nama lengkap
         final uid = kredensial.user?.uid;
         if (uid != null) {
-          await layanan.simpanPenggunaSaatLogin(uid: uid, email: email, namaLengkap: nama);
+          await layanan.simpanPenggunaSaatLogin(
+            uid: uid,
+            email: email,
+            namaLengkap: nama,
+          );
         }
       } else {
         await FirebaseAuth.instance.signInWithEmailAndPassword(
@@ -110,7 +112,11 @@ class _MasukPageState extends State<MasukPage> {
                     const CircleAvatar(
                       radius: 36,
                       backgroundColor: AppColors.primary,
-                      child: Icon(Icons.local_drink, color: Colors.white, size: 36),
+                      child: Icon(
+                        Icons.local_drink,
+                        color: Colors.white,
+                        size: 36,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     Text(
@@ -195,8 +201,9 @@ class _MasukPageState extends State<MasukPage> {
                       controller: _passwordController,
                       onChanged: _hapusPesanGagal,
                       obscureText: _sembunyikanPassword,
-                      textInputAction:
-                          _modeDaftar ? TextInputAction.next : TextInputAction.done,
+                      textInputAction: _modeDaftar
+                          ? TextInputAction.next
+                          : TextInputAction.done,
                       onFieldSubmitted: (_) => _modeDaftar ? null : _kirim(),
                       decoration: InputDecoration(
                         labelText: 'Password',
@@ -207,11 +214,14 @@ class _MasukPageState extends State<MasukPage> {
                           tooltip: _sembunyikanPassword
                               ? 'Tampilkan password'
                               : 'Sembunyikan password',
-                          icon: Icon(_sembunyikanPassword
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined),
+                          icon: Icon(
+                            _sembunyikanPassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
                           onPressed: () => setState(
-                              () => _sembunyikanPassword = !_sembunyikanPassword),
+                            () => _sembunyikanPassword = !_sembunyikanPassword,
+                          ),
                         ),
                       ),
                       validator: validasiPassword,
@@ -232,8 +242,10 @@ class _MasukPageState extends State<MasukPage> {
                           prefixIcon: Icon(Icons.lock_reset),
                           border: OutlineInputBorder(),
                         ),
-                        validator: (nilai) =>
-                            validasiUlangiPassword(nilai, _passwordController.text),
+                        validator: (nilai) => validasiUlangiPassword(
+                          nilai,
+                          _passwordController.text,
+                        ),
                       ),
                     ],
 
@@ -250,7 +262,10 @@ class _MasukPageState extends State<MasukPage> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.error_outline, color: AppColors.error),
+                            const Icon(
+                              Icons.error_outline,
+                              color: AppColors.error,
+                            ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -282,10 +297,14 @@ class _MasukPageState extends State<MasukPage> {
                     ),
                     const SizedBox(height: 12),
                     TextButton(
-                      onPressed: _sedangProses ? null : () => _gantiMode(!_modeDaftar),
-                      child: Text(_modeDaftar
-                          ? 'Sudah punya akun? Masuk'
-                          : 'Belum punya akun? Daftar'),
+                      onPressed: _sedangProses
+                          ? null
+                          : () => _gantiMode(!_modeDaftar),
+                      child: Text(
+                        _modeDaftar
+                            ? 'Sudah punya akun? Masuk'
+                            : 'Belum punya akun? Daftar',
+                      ),
                     ),
                   ],
                 ),

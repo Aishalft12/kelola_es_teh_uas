@@ -36,11 +36,13 @@ class _HalamanUtamaState extends State<HalamanUtama> {
   /// Semua halaman membaca stream dari layanan yang sama (satu sumber
   /// kebenaran), jadi angka stok dan laporan selalu sama di setiap layar.
   Widget _halaman(int i) => switch (i) {
-        tabPenjualan => PenjualanPage(onPenjualanTersimpan: () => _pindahKe(tabLaporan)),
-        tabStok => const StokBahanPage(),
-        tabLaporan => const LaporanPage(),
-        _ => MenuResepPage(onMulaiPenjualan: () => _pindahKe(tabPenjualan)),
-      };
+    tabPenjualan => PenjualanPage(
+      onPenjualanTersimpan: () => _pindahKe(tabLaporan),
+    ),
+    tabStok => const StokBahanPage(),
+    tabLaporan => const LaporanPage(),
+    _ => MenuResepPage(onMulaiPenjualan: () => _pindahKe(tabPenjualan)),
+  };
 
   @override
   void didChangeDependencies() {

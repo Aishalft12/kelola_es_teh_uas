@@ -21,13 +21,25 @@ void main() {
     tester.view.physicalSize = ukuran;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(EsTehApp(layanan: layanan, halamanAwal: const HalamanUtama()));
+    await tester.pumpWidget(
+      EsTehApp(layanan: layanan, halamanAwal: const HalamanUtama()),
+    );
     await tester.pumpAndSettle();
   }
 
-  Future<void> tambahGelas(WidgetTester tester, String namaMenu, int kali) async {
-    final kartu = find.ancestor(of: find.text(namaMenu), matching: find.byType(Card));
-    final tombolTambah = find.descendant(of: kartu, matching: find.byIcon(Icons.add_circle_outline));
+  Future<void> tambahGelas(
+    WidgetTester tester,
+    String namaMenu,
+    int kali,
+  ) async {
+    final kartu = find.ancestor(
+      of: find.text(namaMenu),
+      matching: find.byType(Card),
+    );
+    final tombolTambah = find.descendant(
+      of: kartu,
+      matching: find.byIcon(Icons.add_circle_outline),
+    );
     for (var i = 0; i < kali; i++) {
       await tester.tap(tombolTambah);
       await tester.pump();
@@ -44,41 +56,52 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Alur 1 — alur penuh: Menu → Penjualan → Simpan → otomatis ke Laporan', (tester) async {
-    await buka(tester, ukuranPonsel);
-    expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.text('Alur pencatatan penjualan'), findsOneWidget);
+  testWidgets(
+    'Alur 1 — alur penuh: Menu → Penjualan → Simpan → otomatis ke Laporan',
+    (tester) async {
+      await buka(tester, ukuranPonsel);
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.text('Alur pencatatan penjualan'), findsOneWidget);
 
-    await mulaiDariMenu(tester);
-    expect(find.text('Simpan Penjualan'), findsOneWidget);
+      await mulaiDariMenu(tester);
+      expect(find.text('Simpan Penjualan'), findsOneWidget);
 
-    await tambahGelas(tester, 'Es Teh Manis', 2);
-    await simpanPenjualan(tester);
+      await tambahGelas(tester, 'Es Teh Manis', 2);
+      await simpanPenjualan(tester);
 
-    // Pengguna otomatis berada di Laporan dan data baru langsung tampil
-    expect(find.text('Simpan Penjualan'), findsNothing);
-    expect(find.text('Rincian Penjualan'), findsOneWidget);
-    expect(find.text('Rp 10.000 • Tercatat'), findsOneWidget);
-    expect(find.text('Penjualan tersimpan — Total Rp 10.000'), findsOneWidget);
-    expect(layanan.semuaPenjualan.length, 1);
-  });
+      // Pengguna otomatis berada di Laporan dan data baru langsung tampil
+      expect(find.text('Simpan Penjualan'), findsNothing);
+      expect(find.text('Rincian Penjualan'), findsOneWidget);
+      expect(find.text('Rp 10.000 • Tercatat'), findsOneWidget);
+      expect(
+        find.text('Penjualan tersimpan — Total Rp 10.000'),
+        findsOneWidget,
+      );
+      expect(layanan.semuaPenjualan.length, 1);
+    },
+  );
 
-  testWidgets('Alur 2 — layar lebar: NavigationRail aktif, isi ≤ 900 px, alur tetap berhasil', (tester) async {
-    await buka(tester, ukuranWeb);
-    expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
-    expect(tester.getSize(find.byType(AppBar)).width, lessThanOrEqualTo(900));
+  testWidgets(
+    'Alur 2 — layar lebar: NavigationRail aktif, isi ≤ 900 px, alur tetap berhasil',
+    (tester) async {
+      await buka(tester, ukuranWeb);
+      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(tester.getSize(find.byType(AppBar)).width, lessThanOrEqualTo(900));
 
-    await mulaiDariMenu(tester);
-    expect(tester.getSize(find.byType(AppBar)).width, lessThanOrEqualTo(900));
-    await tambahGelas(tester, 'Es Teh Manis', 1);
-    await simpanPenjualan(tester);
+      await mulaiDariMenu(tester);
+      expect(tester.getSize(find.byType(AppBar)).width, lessThanOrEqualTo(900));
+      await tambahGelas(tester, 'Es Teh Manis', 1);
+      await simpanPenjualan(tester);
 
-    expect(find.text('Rincian Penjualan'), findsOneWidget);
-    expect(find.text('Rp 5.000 • Tercatat'), findsOneWidget);
-  });
+      expect(find.text('Rincian Penjualan'), findsOneWidget);
+      expect(find.text('Rp 5.000 • Tercatat'), findsOneWidget);
+    },
+  );
 
-  testWidgets('Alur 3 — jalur gagal: stok kurang → pesan, tetap di Penjualan', (tester) async {
+  testWidgets('Alur 3 — jalur gagal: stok kurang → pesan, tetap di Penjualan', (
+    tester,
+  ) async {
     await buka(tester, ukuranPonsel);
     await mulaiDariMenu(tester);
 
@@ -86,70 +109,129 @@ void main() {
     await tambahGelas(tester, 'Es Teh Manis', 8);
     await simpanPenjualan(tester);
 
-    expect(find.text('Stok bahan tidak cukup — Gula kurang 10 gram'), findsOneWidget);
-    expect(find.text('Simpan Penjualan'), findsOneWidget); // tab tidak berpindah
+    expect(
+      find.text('Stok bahan tidak cukup — Gula kurang 10 gram'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Simpan Penjualan'),
+      findsOneWidget,
+    ); // tab tidak berpindah
     expect(find.text('Rincian Penjualan'), findsNothing);
     expect(find.text('8'), findsOneWidget); // keranjang tetap, bisa diperbaiki
     expect(layanan.semuaPenjualan, isEmpty);
   });
 
-  testWidgets('Alur 4 — ubah lalu hapus dari Laporan, daftar terbarui tanpa refresh', (tester) async {
-    await buka(tester, ukuranPonsel);
-    await mulaiDariMenu(tester);
-    await tambahGelas(tester, 'Es Teh Manis', 2);
-    await simpanPenjualan(tester);
+  testWidgets(
+    'Alur 4 — ubah lalu hapus dari Laporan, daftar terbarui tanpa refresh',
+    (tester) async {
+      await buka(tester, ukuranPonsel);
+      await mulaiDariMenu(tester);
+      await tambahGelas(tester, 'Es Teh Manis', 2);
+      await simpanPenjualan(tester);
 
-    // Tutup SnackBar "tersimpan" dulu: di layar ponsel ia bisa menutupi
-    // tombol Simpan Perubahan di halaman ubah.
-    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first).removeCurrentSnackBar();
-    await tester.pumpAndSettle();
+      // Tutup SnackBar "tersimpan" dulu: di layar ponsel ia bisa menutupi
+      // tombol Simpan Perubahan di halaman ubah.
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+          .removeCurrentSnackBar();
+      await tester.pumpAndSettle();
 
-    // Ubah: 2 → 3 gelas
-    await tester.tap(find.byKey(const Key('aksi-jual-1')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ubah').last);
-    await tester.pumpAndSettle();
-    await tambahGelas(tester, 'Es Teh Manis', 1);
-    await tester.tap(find.text('Simpan Perubahan'));
-    await tester.pumpAndSettle();
-    expect(find.text('Rp 15.000 • Tercatat • diubah'), findsOneWidget);
+      // Ubah: 2 → 3 gelas
+      await tester.tap(find.byKey(const Key('aksi-jual-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ubah').last);
+      await tester.pumpAndSettle();
+      await tambahGelas(tester, 'Es Teh Manis', 1);
+      await tester.tap(find.text('Simpan Perubahan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rp 15.000 • Tercatat • diubah'), findsOneWidget);
 
-    // Hapus lewat dialog konfirmasi
-    await tester.tap(find.byKey(const Key('aksi-jual-1')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Hapus').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
-    await tester.pumpAndSettle();
+      // Hapus lewat dialog konfirmasi
+      await tester.tap(find.byKey(const Key('aksi-jual-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Rp 15.000 • Tercatat • diubah'), findsNothing);
-    expect(find.text('Belum ada penjualan\npada periode ini.'), findsOneWidget);
-    expect(layanan.semuaPenjualan, isEmpty);
-  });
+      expect(find.text('Rp 15.000 • Tercatat • diubah'), findsNothing);
+      expect(
+        find.text('Belum ada penjualan\npada periode ini.'),
+        findsOneWidget,
+      );
+      expect(layanan.semuaPenjualan, isEmpty);
+    },
+  );
 
-  testWidgets('Tahap A2 — pilih QRIS di Penjualan, Laporan memisah total Tunai & QRIS', (tester) async {
-    await buka(tester, ukuranPonsel);
-    // Transaksi 1: Tunai (bawaan)
-    await mulaiDariMenu(tester);
-    await tambahGelas(tester, 'Es Teh Manis', 1);
-    await simpanPenjualan(tester);
-    // Transaksi 2: QRIS (tutup SnackBar dulu agar tidak menutupi tombol navigasi)
-    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first).removeCurrentSnackBar();
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Penjualan').last);
-    await tester.pumpAndSettle();
-    await tambahGelas(tester, 'Es Teh Susu', 1);
-    await tester.tap(find.text('QRIS'));
-    await tester.pump();
-    await simpanPenjualan(tester);
+  testWidgets(
+    'Tahap A3 — panduan "cara bayar"; Es Teh Tarik berlabel Resep belum diisi dan tidak bisa ditambah',
+    (tester) async {
+      await buka(tester, ukuranPonsel);
+      expect(find.text('Atur jumlah & cara bayar'), findsOneWidget);
+      expect(find.text('Atur jumlah & gula'), findsNothing);
+      // Halaman Menu
+      expect(find.text('Resep belum diisi'), findsOneWidget);
 
-    expect(layanan.semuaPenjualan.map((p) => p.metodeBayar), [metodeTunai, metodeQris]);
-    expect(find.text('Tunai Rp 5.000'), findsOneWidget);
-    expect(find.text('QRIS Rp 7.000'), findsOneWidget);
-    expect(find.text('Rp 12.000'), findsWidgets); // total keduanya
-  });
+      // Halaman Penjualan: label sama, tombol + mati
+      await mulaiDariMenu(tester);
+      final kartu = find.ancestor(
+        of: find.text('Es Teh Tarik'),
+        matching: find.byType(Card),
+      );
+      await tester.ensureVisible(kartu);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: kartu, matching: find.text('Resep belum diisi')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: kartu, matching: find.text('Habis')),
+        findsNothing,
+      );
+      final tambah = tester.widget<IconButton>(
+        find.descendant(
+          of: kartu,
+          matching: find.widgetWithIcon(IconButton, Icons.add_circle_outline),
+        ),
+      );
+      expect(tambah.onPressed, isNull);
+    },
+  );
 
-  testWidgets('Alur 5 — dua ukuran layar bergantian: data dan tab tetap sama', (tester) async {
+  testWidgets(
+    'Tahap A2 — pilih QRIS di Penjualan, Laporan memisah total Tunai & QRIS',
+    (tester) async {
+      await buka(tester, ukuranPonsel);
+      // Transaksi 1: Tunai (bawaan)
+      await mulaiDariMenu(tester);
+      await tambahGelas(tester, 'Es Teh Manis', 1);
+      await simpanPenjualan(tester);
+      // Transaksi 2: QRIS (tutup SnackBar dulu agar tidak menutupi tombol navigasi)
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+          .removeCurrentSnackBar();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Penjualan').last);
+      await tester.pumpAndSettle();
+      await tambahGelas(tester, 'Es Teh Susu', 1);
+      await tester.tap(find.text('QRIS'));
+      await tester.pump();
+      await simpanPenjualan(tester);
+
+      expect(layanan.semuaPenjualan.map((p) => p.metodeBayar), [
+        metodeTunai,
+        metodeQris,
+      ]);
+      expect(find.text('Tunai Rp 5.000'), findsOneWidget);
+      expect(find.text('QRIS Rp 7.000'), findsOneWidget);
+      expect(find.text('Rp 12.000'), findsWidgets); // total keduanya
+    },
+  );
+
+  testWidgets('Alur 5 — dua ukuran layar bergantian: data dan tab tetap sama', (
+    tester,
+  ) async {
     await buka(tester, ukuranWeb);
     await mulaiDariMenu(tester);
     await tambahGelas(tester, 'Es Teh Manis', 2);

@@ -13,7 +13,7 @@ class PanduanAlur extends StatelessWidget {
 
   static const List<String> langkah = [
     'Pilih menu',
-    'Atur jumlah & gula',
+    'Atur jumlah & cara bayar',
     'Simpan penjualan',
     'Lihat di Laporan',
     'Ubah / hapus bila perlu',
@@ -45,13 +45,23 @@ class PanduanAlur extends StatelessWidget {
                       backgroundColor: AppColors.primary,
                       child: Text(
                         '${i + 1}',
-                        style: const TextStyle(fontSize: 11, color: Colors.white),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                    label: Text(langkah[i], style: const TextStyle(fontSize: 12)),
+                    label: Text(
+                      langkah[i],
+                      style: const TextStyle(fontSize: 12),
+                    ),
                   ),
                   if (i < langkah.length - 1)
-                    const Icon(Icons.arrow_forward, size: 16, color: AppColors.textSecondary),
+                    const Icon(
+                      Icons.arrow_forward,
+                      size: 16,
+                      color: AppColors.textSecondary,
+                    ),
                 ],
               ],
             ),
