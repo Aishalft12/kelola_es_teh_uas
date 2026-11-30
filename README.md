@@ -424,18 +424,33 @@ selesai dari awal sampai akhir, konsisten di ponsel dan web dari satu basis kode
 
 | # | Kasus uji alur | Hasil yang diharapkan | Hasil nyata |
 |---|---|---|---|
-| 1 | Alur penuh: Menu → Mulai → 2 × Es Teh Manis → Simpan | Otomatis ke Laporan, penjualan baru tampil | U12_1 |
-| 2 | Layar lebar (≥ 600 px) | NavigationRail aktif, isi ≤ 900 px, alur tetap berhasil | U12_2 |
-| 3 | Jalur gagal: stok tidak cukup | Pesan merah, tetap di Penjualan, tab tidak berpindah | U12_3 |
-| 4 | Ubah lalu hapus dari Laporan | Daftar terbarui tanpa refresh | U12_4 |
-| 5 | Dua ukuran layar bergantian | Isi, tab aktif, dan angka stok sama | U12_5 |
+| 1 | Alur penuh: Menu → Mulai → 2 × Es Teh Manis → Simpan | Otomatis ke Laporan, penjualan baru tampil | Berhasil — setelah Simpan langsung pindah ke Laporan; Rp 10.000, 2 gelas (dicoba di versi online) |
+| 2 | Layar lebar (≥ 600 px) | NavigationRail aktif, isi ≤ 900 px, alur tetap berhasil | Berhasil — di Chrome lebar menu tampil di kiri dan isi di tengah (dicoba di versi online) |
+| 3 | Jalur gagal: stok tidak cukup | Pesan merah, tetap di Penjualan, tab tidak berpindah | Berhasil — pesan "Stok bahan tidak cukup", tetap di Penjualan (tes otomatis Alur 3) |
+| 4 | Ubah lalu hapus dari Laporan | Daftar terbarui tanpa refresh | Berhasil — daftar terbarui setelah ubah dan hapus (tes otomatis Alur 4) |
+| 5 | Dua ukuran layar bergantian | Isi, tab aktif, dan angka stok sama | Berhasil — jendela dipersempit: menu pindah ke bawah, data tetap sama (online + tes Alur 5) |
 
 Kelima kasus juga diuji otomatis di `test/alur_inti_test.dart`.
 
 ### Bukti: Ponsel dan Web
 
-![Alur di ukuran ponsel](screenshots/alur-ponsel.png)
+Diambil dari versi online **https://es-teh-23010550012.web.app**.
+
+#### Ukuran web (≥ 600 px)
+
+Menu di samping kiri (NavigationRail), panduan alur di beranda, isi dibatasi maks. 900 px.
+
 ![Alur di ukuran web](screenshots/alur-web.png)
+
+#### Ukuran ponsel (< 600 px)
+
+Beranda Menu dengan panduan alur; menu pindah ke bawah (NavigationBar).
+
+![Beranda di ukuran ponsel](screenshots/alur-ponsel-menu.png)
+
+Setelah **Simpan Penjualan** (2 × Es Teh Manis), aplikasi otomatis membuka Laporan.
+
+![Laporan setelah simpan di ukuran ponsel](screenshots/alur-ponsel.png)
 
 ## Struktur Folder
 
