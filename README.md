@@ -452,6 +452,49 @@ Setelah **Simpan Penjualan** (2 × Es Teh Manis), aplikasi otomatis membuka Lapo
 
 ![Laporan setelah simpan di ukuran ponsel](screenshots/alur-ponsel.png)
 
+## Pengembangan Skripsi — Tahap A (Iterasi 1)
+
+Perbaikan kecil yang aturannya sudah pasti dari Bab I. Setiap poin diuji lalu di-push terpisah.
+
+| Poin | Perubahan | Pengujian | Status |
+|---|---|---|---|
+| A1 | Takaran resep menampilkan satuan dari data bahan ("5 gram per gelas") | Tes otomatis + manual | Selesai |
+| A2 | Pilihan bayar Tunai / QRIS disimpan di transaksi (`metode_bayar`); Laporan menampilkan total tunai dan total QRIS | Tes otomatis + manual | Selesai |
+| A3 | Merapikan tulisan alur pencatatan di beranda | — | Ditunda |
+| A4 | Hapus penjualan mengembalikan stok bahan | Manual (fitur sudah ada sejak Minggu 11) | Sesuai, tanpa perubahan kode |
+
+### A1 — Satuan di resep
+
+| Sebelum | Sesudah |
+|---|---|
+| ![A1 sebelum](screenshots/a1-resep-sebelum.png) | ![A1 sesudah](screenshots/a1-resep-sesudah.png) |
+
+### A2 — Metode bayar Tunai / QRIS
+
+Penjualan lama yang belum punya field `metode_bayar` dibaca sebagai Tunai.
+
+| | Sebelum | Sesudah |
+|---|---|---|
+| Penjualan | ![A2 penjualan sebelum](screenshots/a2-penjualan-sebelum.png) | ![A2 penjualan sesudah](screenshots/a2-penjualan-sesudah.png) |
+| Laporan | ![A2 laporan sebelum](screenshots/a2-laporan-sebelum.png) | ![A2 laporan sesudah](screenshots/a2-laporan-sesudah.png) |
+
+Hasil uji: transaksi Es Teh Manis Rp 5.000 dibayar QRIS → Laporan menampilkan Tunai Rp 29.000 + QRIS Rp 5.000 = Total Rp 34.000.
+
+### A4 — Hapus penjualan mengembalikan stok
+
+Transaksi yang dihapus: 1 × Es Teh Manis (resep: teh 5 gram, gula 15 gram, gelas 1 pcs).
+
+| Bahan | Sebelum hapus | Sesudah hapus | Selisih | Sesuai resep? |
+|---|---|---|---|---|
+| Teh | 90 gram | 95 gram | +5 gram | Ya |
+| Gula | 1.985 gram | 2.000 gram | +15 gram | Ya |
+| Susu | 470 ml | 470 ml | 0 | Ya (tidak dipakai) |
+| Gelas | 191 pcs | 192 pcs | +1 pcs | Ya |
+
+| Stok sebelum | Hapus penjualan | Stok sesudah |
+|---|---|---|
+| ![A4 sebelum](screenshots/a4-stok-sebelum-hapus.png) | ![A4 hapus](screenshots/a4-hapus-penjualan.png) | ![A4 sesudah](screenshots/a4-stok-sesudah-hapus.png) |
+
 ## Struktur Folder
 
 ```
@@ -554,7 +597,7 @@ File: `test/alur_inti_test.dart` — 5 kasus: alur penuh di ukuran ponsel, alur 
 (NavigationRail, isi ≤ 900 px), jalur gagal stok kurang, ubah lalu hapus dari Laporan, dan dua
 ukuran layar bergantian.
 
-Total: **45 tes** (`flutter test`).
+Total: **51 tes** (`flutter test`), termasuk tes Tahap A1 (satuan resep) dan A2 (metode bayar).
 
 ## Style Guide
 
