@@ -278,6 +278,10 @@ void main() {
 
     expect(find.text('Resep Es Teh Manis'), findsOneWidget);
     expect(find.text('Kembali'), findsOneWidget);
+    // Tahap A1: satuan ikut tampil, diambil dari data bahan
+    expect(find.text('5 gram per gelas'), findsOneWidget);
+    expect(find.text('15 gram per gelas'), findsOneWidget);
+    expect(find.text('1 pcs per gelas'), findsOneWidget);
 
     await tester.tap(find.text('Kembali'));
     await tester.pumpAndSettle();

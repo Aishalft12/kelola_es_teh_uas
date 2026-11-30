@@ -21,6 +21,17 @@ void main() {
     expect(biayaBahanMenu(menu('menu4'), bahanAwal), 0);
   });
 
+  test('Tahap A1 — takaran resep memakai satuan dari data bahan', () {
+    final resep = menu('menu1').resep; // Teh, Gula, Gelas
+    expect(teksTakaranResep(resep[0], bahanAwal), '5 gram per gelas');
+    expect(teksTakaranResep(resep[1], bahanAwal), '15 gram per gelas');
+    expect(teksTakaranResep(resep[2], bahanAwal), '1 pcs per gelas');
+    // Susu memakai ml
+    expect(teksTakaranResep(menu('menu2').resep[1], bahanAwal), '30 ml per gelas');
+    // Bahan tidak ditemukan: tetap tampil, tanpa satuan
+    expect(teksTakaranResep(resep[0], const []), '5 per gelas');
+  });
+
   test('Model menu & penjualan bolak-balik toMap/fromMap tanpa kehilangan data', () {
     final m = menu('menu1');
     final kembali = Menu.fromMap(m.id, m.toMap());

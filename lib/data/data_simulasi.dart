@@ -374,6 +374,17 @@ String formatJumlah(double nilai) {
   return nilai.toStringAsFixed(1);
 }
 
+/// Takaran satu baris resep beserta satuannya: "5 gram per gelas".
+/// Satuan diambil dari data bahan (collection `bahan`), bukan disalin ke resep,
+/// jadi bila satuan bahan diubah, halaman Resep ikut berubah.
+/// Bahan yang tidak ditemukan tetap tampil tanpa satuan: "5 per gelas".
+String teksTakaranResep(ResepItem resep, List<Bahan> daftarBahan) {
+  final jumlah = formatJumlah(resep.jumlahPerGelas);
+  final bahan = _cariBahan(daftarBahan, resep.bahanId);
+  final satuan = bahan?.satuan.trim() ?? '';
+  return satuan.isEmpty ? '$jumlah per gelas' : '$jumlah $satuan per gelas';
+}
+
 /// Status stok: 'Aman', 'Menipis', atau 'Habis'
 String statusStok(Bahan bahan) {
   if (bahan.stok <= 0) return 'Habis';
