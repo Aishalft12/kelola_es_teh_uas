@@ -3,6 +3,17 @@
 Aplikasi Penjualan dan Persediaan Bahan Baku UMKM Es Teh
 Mata Kuliah: Mobile and Web Application Development
 
+## Aplikasi Online
+
+Versi web aplikasi dapat dibuka di **https://es-teh-23010550012.web.app** (Firebase Hosting).
+
+Cara memperbarui versi online setelah kode diubah:
+
+```powershell
+flutter build web --release
+firebase deploy --only hosting
+```
+
 ## Identitas
 
 - **Nama:** Aisha Lufita
