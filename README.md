@@ -480,6 +480,17 @@ Penjualan lama yang belum punya field `metode_bayar` dibaca sebagai Tunai.
 
 Hasil uji: transaksi Es Teh Manis Rp 5.000 dibayar QRIS → Laporan menampilkan Tunai Rp 29.000 + QRIS Rp 5.000 = Total Rp 34.000.
 
+### A3 — Tulisan alur & menu tanpa resep
+
+Menu yang resepnya kosong berlabel **Resep belum diisi** (bukan "Habis") dan tidak bisa dijual:
+tombol + dimatikan, dan logika simpan tetap menolaknya. Dengan begitu setiap penjualan pasti
+mengurangi stok sesuai resep.
+
+| | Sebelum | Sesudah |
+|---|---|---|
+| Menu | ![A3 menu sebelum](screenshots/alur-web.png) | ![A3 menu sesudah](screenshots/a3-menu-sesudah.png) |
+| Penjualan | ![A3 penjualan sebelum](screenshots/a2-penjualan-sebelum.png) | ![A3 penjualan sesudah](screenshots/a3-penjualan-sesudah.png) |
+
 ### A4 — Hapus penjualan mengembalikan stok
 
 Transaksi yang dihapus: 1 × Es Teh Manis (resep: teh 5 gram, gula 15 gram, gelas 1 pcs).
@@ -597,7 +608,7 @@ File: `test/alur_inti_test.dart` — 5 kasus: alur penuh di ukuran ponsel, alur 
 (NavigationRail, isi ≤ 900 px), jalur gagal stok kurang, ubah lalu hapus dari Laporan, dan dua
 ukuran layar bergantian.
 
-Total: **51 tes** (`flutter test`), termasuk tes Tahap A1 (satuan resep) dan A2 (metode bayar).
+Total: **54 tes** (`flutter test`), termasuk tes Tahap A1 (satuan resep), A2 (metode bayar), dan A3 (menu tanpa resep).
 
 ## Style Guide
 

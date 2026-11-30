@@ -270,9 +270,9 @@ class _PenjualanPageState extends State<PenjualanPage> {
                                       : null,
                                   icon: const Icon(Icons.add_circle_outline),
                                 ),
-                                const Spacer(),
+                                // Label menempel di kanan kartu
                                 if (!menu.bisaDijual)
-                                  Flexible(
+                                  Expanded(
                                     child: Text(
                                       labelStatusMenu(menu),
                                       textAlign: TextAlign.right,
