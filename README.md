@@ -461,7 +461,7 @@ Perbaikan kecil yang aturannya sudah pasti dari Bab I. Setiap poin diuji lalu di
 | A1 | Takaran resep menampilkan satuan dari data bahan ("5 gram per gelas") | Tes otomatis + manual | Selesai |
 | A2 | Pilihan bayar Tunai / QRIS disimpan di transaksi (`metode_bayar`); Laporan menampilkan total tunai dan total QRIS | Tes otomatis + manual | Selesai |
 | A3 | Tulisan alur di beranda: "Atur jumlah & cara bayar"; menu tanpa resep berlabel "Resep belum diisi" dan tidak bisa dijual | Tes otomatis + manual | Selesai |
-| A4 | Hapus penjualan mengembalikan stok bahan | Manual (fitur sudah ada sejak Minggu 11) | Sesuai, tanpa perubahan kode |
+| A4 | Stok berkurang saat jual, menyesuaikan saat ubah, dan kembali saat hapus | Manual (fitur sudah ada sejak Minggu 11) | Sesuai, tanpa perubahan kode |
 
 ### A1 — Satuan di resep
 
@@ -491,9 +491,25 @@ mengurangi stok sesuai resep.
 | Menu | ![A3 menu sebelum](screenshots/alur-web.png) | ![A3 menu sesudah](screenshots/a3-menu-sesudah.png) |
 | Penjualan | ![A3 penjualan sebelum](screenshots/a2-penjualan-sebelum.png) | ![A3 penjualan sesudah](screenshots/a3-penjualan-sesudah.png) |
 
-### A4 — Hapus penjualan mengembalikan stok
+### A4 — Stok mengikuti jual, ubah, dan hapus penjualan
 
-Transaksi yang dihapus: 1 × Es Teh Manis (resep: teh 5 gram, gula 15 gram, gelas 1 pcs).
+Fitur sudah ada sejak Minggu 11; di Tahap A diuji ulang secara manual pada versi online.
+Resep Es Teh Manis per gelas: teh 5 gram, gula 15 gram, gelas 1 pcs.
+
+**Uji 1 — jual → ubah → hapus**
+
+| Langkah | Teh (gram) | Gula (gram) | Susu (ml) | Gelas (pcs) | Diharapkan | Sesuai? |
+|---|---|---|---|---|---|---|
+| S0 Stok awal | 95 | 2.000 | 470 | 192 | — | — |
+| S1 Jual 1 Es Teh Manis | 90 | 1.985 | 470 | 191 | −5 / −15 / 0 / −1 dari S0 | Ya |
+| S2 Ubah jadi 2 gelas | 85 | 1.970 | 470 | 190 | −5 / −15 / 0 / −1 lagi (hanya gelas tambahan) | Ya |
+| S3 Hapus penjualan | 95 | 2.000 | 470 | 192 | Kembali sama dengan S0 | Ya |
+
+| S0 | S1 | S2 | S3 |
+|---|---|---|---|
+| ![S0](screenshots/a4-s0-stok-awal.png) | ![S1](screenshots/a4-s1-setelah-jual.png) | ![S2](screenshots/a4-s2-setelah-ubah.png) | ![S3](screenshots/a4-s3-setelah-hapus.png) |
+
+**Uji 2 — hapus transaksi QRIS (1 × Es Teh Manis)**
 
 | Bahan | Sebelum hapus | Sesudah hapus | Selisih | Sesuai resep? |
 |---|---|---|---|---|
@@ -505,6 +521,8 @@ Transaksi yang dihapus: 1 × Es Teh Manis (resep: teh 5 gram, gula 15 gram, gela
 | Stok sebelum | Hapus penjualan | Stok sesudah |
 |---|---|---|
 | ![A4 sebelum](screenshots/a4-stok-sebelum-hapus.png) | ![A4 hapus](screenshots/a4-hapus-penjualan.png) | ![A4 sesudah](screenshots/a4-stok-sesudah-hapus.png) |
+
+Kesimpulan: stok bahan selalu sesuai resep pada jual, ubah, dan hapus; tidak ada perubahan kode yang diperlukan.
 
 ## Struktur Folder
 
