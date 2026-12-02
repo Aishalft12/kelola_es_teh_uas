@@ -555,6 +555,30 @@ Gula: stok 2.000 gram @ Rp 15/gram. Beli 1 kemasan (1.000 gram) seharga Rp 14.00
 |---|---|---|
 | ![C sebelum](screenshots/c-pembelian-sebelum.png) | ![C pratinjau](screenshots/c-pembelian-pratinjau.png) | ![C sesudah](screenshots/c-stok-sesudah.png) |
 
+## Pengembangan Skripsi — Tahap B (Iterasi 1): Hak Akses
+
+| Poin | Perubahan | Status |
+|---|---|---|
+| B5 | Field `peran` (`pemilik` / `karyawan`) di `users`; akun baru selalu karyawan; peran tidak bisa diubah oleh pemilik akun sendiri (Security Rules) | Selesai |
+| B6 | Menu per peran: karyawan hanya Penjualan dan Stok | Belum |
+| B7 | Tab Daftar dihapus, diganti Tambah Karyawan di akun pemilik | Belum |
+
+### B5 — Field peran
+
+Field `peran` sudah ada sejak Minggu 9, tetapi setiap akun baru otomatis menjadi pemilik.
+Sekarang akun baru selalu `karyawan`, nilai kosong/tidak dikenal dibaca sebagai karyawan
+(hak paling kecil), dan Rules menolak perubahan `peran` dari aplikasi:
+
+```
+allow update: if sudahMasuk() && request.auth.uid == uid
+              && request.resource.data.get('peran', 'karyawan')
+                 == resource.data.get('peran', 'karyawan');
+```
+
+| Data di Firestore | Sebelum | Sesudah |
+|---|---|---|
+| ![B5 console](screenshots/b5-console-peran-rina.png) | ![B5 sebelum](screenshots/b5-menu-sebelum.png) | ![B5 sesudah](screenshots/b5-menu-sesudah.png) |
+
 ## Struktur Folder
 
 ```
@@ -657,7 +681,7 @@ File: `test/alur_inti_test.dart` — 5 kasus: alur penuh di ukuran ponsel, alur 
 (NavigationRail, isi ≤ 900 px), jalur gagal stok kurang, ubah lalu hapus dari Laporan, dan dua
 ukuran layar bergantian.
 
-Total: **61 tes** (`flutter test`), termasuk tes Tahap A1 (satuan resep), A2 (metode bayar), A3 (menu tanpa resep), dan C (catat pembelian & harga rata-rata).
+Total: **63 tes** (`flutter test`), termasuk tes Tahap A1 (satuan resep), A2 (metode bayar), A3 (menu tanpa resep), C (catat pembelian & harga rata-rata), dan B5 (peran pengguna).
 
 ## Style Guide
 
