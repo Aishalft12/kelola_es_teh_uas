@@ -119,7 +119,7 @@ class LayananFirestore implements LayananEsTeh {
         'id_pengguna': uid,
         'nama_lengkap': nama,
         'email': email,
-        'peran': 'pemilik',
+        'peran': peranKaryawan, // Tahap B: akun baru selalu karyawan
         'dibuat_pada': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       return;
@@ -134,7 +134,7 @@ class LayananFirestore implements LayananEsTeh {
         'id_pengguna': uid,
         'nama_lengkap': email.split('@').first,
         'email': email,
-        'peran': 'pemilik',
+        'peran': peranKaryawan, // Tahap B: akun baru selalu karyawan
         'dibuat_pada': FieldValue.serverTimestamp(),
       });
     });

@@ -15,9 +15,17 @@ service cloud.firestore {
       return data.get('status', 'Tercatat') == 'Tercatat';
     }
 
-    // Profil: hanya pemiliknya sendiri
+    // Profil: hanya pemiliknya sendiri.
+    // Akun baru selalu dibuat sebagai karyawan, dan peran tidak bisa
+    // diubah oleh pemilik akun itu sendiri (diubah lewat Console oleh admin).
     match /users/{uid} {
-      allow read, write: if sudahMasuk() && request.auth.uid == uid;
+      allow read: if sudahMasuk() && request.auth.uid == uid;
+      allow create: if sudahMasuk() && request.auth.uid == uid
+                    && request.resource.data.get('peran', 'karyawan') == 'karyawan';
+      allow update: if sudahMasuk() && request.auth.uid == uid
+                    && request.resource.data.get('peran', 'karyawan')
+                       == resource.data.get('peran', 'karyawan');
+      allow delete: if false;
     }
 
     // Data master usaha: semua pengguna yang login

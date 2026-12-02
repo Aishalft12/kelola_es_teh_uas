@@ -16,6 +16,13 @@ int _keInt(Object? v) => (v as num?)?.toInt() ?? 0;
 // ===== Model =====
 
 /// Profil pengguna — collection `users`, Document ID = uid Firebase Auth.
+/// Tahap B — peran pengguna (field `peran` di collection `users`).
+/// pemilik  : semua menu (Menu, Penjualan, Stok, Laporan) + kelola karyawan
+/// karyawan : hanya Penjualan dan Stok
+/// Bila field kosong/tidak dikenal, dianggap karyawan (hak paling kecil).
+const String peranPemilik = 'pemilik';
+const String peranKaryawan = 'karyawan';
+
 class Pengguna {
   final String idPengguna;
   final String namaLengkap;
@@ -26,14 +33,20 @@ class Pengguna {
     required this.idPengguna,
     required this.namaLengkap,
     required this.email,
-    this.peran = 'pemilik',
+    this.peran = peranKaryawan,
   });
+
+  bool get isPemilik => peran == peranPemilik;
+
+  /// Label untuk tampilan: "Pemilik" / "Karyawan".
+  String get labelPeran => isPemilik ? 'Pemilik' : 'Karyawan';
 
   factory Pengguna.fromMap(String id, Map<String, dynamic> d) => Pengguna(
     idPengguna: id,
     namaLengkap: (d['nama_lengkap'] as String?) ?? '',
     email: (d['email'] as String?) ?? '',
-    peran: (d['peran'] as String?) ?? 'pemilik',
+    // Hanya 'pemilik' yang diakui sebagai pemilik; selain itu karyawan.
+    peran: d['peran'] == peranPemilik ? peranPemilik : peranKaryawan,
   );
 }
 

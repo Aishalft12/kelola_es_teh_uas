@@ -67,15 +67,28 @@ class _MenuResepPageState extends State<MenuResepPage> {
                 width: double.infinity,
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 color: AppColors.primary.withValues(alpha: 0.08),
-                child: Text(
-                  nama == null || nama.isEmpty
-                      ? 'Halo, selamat datang'
-                      : 'Halo, $nama',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primary,
-                  ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        nama == null || nama.isEmpty
+                            ? 'Halo, selamat datang'
+                            : 'Halo, $nama',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
+                    // Tahap B: peran yang sedang login
+                    if (snapshot.data != null)
+                      Chip(
+                        key: const Key('label-peran'),
+                        label: Text(snapshot.data!.labelPeran),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                  ],
                 ),
               );
             },

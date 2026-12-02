@@ -71,6 +71,7 @@ class LayananMemori implements LayananEsTeh {
       idPengguna: uid,
       namaLengkap: nama.isNotEmpty ? nama : email.split('@').first,
       email: email,
+      peran: peranKaryawan,
     );
     _beriTahu();
   }

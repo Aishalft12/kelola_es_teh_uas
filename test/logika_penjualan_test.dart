@@ -36,6 +36,27 @@ void main() {
     expect(teksTakaranResep(resep[0], const []), '5 per gelas');
   });
 
+  group('Tahap B5 — peran pengguna', () {
+    test('Field peran dibaca dengan aman; kosong/asing = karyawan', () {
+      expect(Pengguna.fromMap('a', {'peran': 'pemilik'}).isPemilik, isTrue);
+      expect(Pengguna.fromMap('b', {'peran': 'karyawan'}).isPemilik, isFalse);
+      expect(Pengguna.fromMap('c', {}).peran, peranKaryawan);
+      expect(Pengguna.fromMap('d', {'peran': 'admin'}).peran, peranKaryawan);
+      expect(Pengguna.fromMap('a', {'peran': 'pemilik'}).labelPeran, 'Pemilik');
+      expect(Pengguna.fromMap('c', {}).labelPeran, 'Karyawan');
+    });
+
+    test(
+      'Akun baru yang login pertama kali tercatat sebagai karyawan',
+      () async {
+        final l = LayananMemori();
+        await l.simpanPenggunaSaatLogin(uid: 'uji-1', email: 'baru@esteh.id');
+        final saya = await l.streamPenggunaSaya().first;
+        expect(saya!.peran, peranKaryawan);
+      },
+    );
+  });
+
   group('Tahap C — Catat Pembelian & harga rata-rata tertimbang', () {
     test(
       'Contoh hitungan kertas: stok 80 g @ Rp 15, beli 1.000 g Rp 14.000',
