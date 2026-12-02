@@ -524,6 +524,37 @@ Resep Es Teh Manis per gelas: teh 5 gram, gula 15 gram, gelas 1 pcs.
 
 Kesimpulan: stok bahan selalu sesuai resep pada jual, ubah, dan hapus; tidak ada perubahan kode yang diperlukan.
 
+## Pengembangan Skripsi — Tahap C (Iterasi 2): Catat Pembelian
+
+Form **Catat Pembelian** (bahan masuk) di halaman Stok. Pengguna memilih bahan, jumlah beli
+(satuan dasar atau per kemasan), dan harga total. Saat disimpan, dalam satu transaction:
+
+- stok bahan bertambah,
+- harga rata-rata tertimbang diperbarui (field `harga_rata` di `bahan`),
+- riwayat dicatat di collection baru `pembelian` (stok & harga sebelum/sesudah ikut disimpan).
+
+Rumus harga rata-rata tertimbang (Bab II), fungsi `hitungPembelian` di `lib/data/data_simulasi.dart`:
+
+```
+harga baru = (stok lama × harga lama + harga pembelian) ÷ (stok lama + jumlah beli)
+```
+
+Setelah ada pembelian, biaya bahan pada penjualan memakai harga rata-rata ini, sehingga laba kotor
+mengikuti harga beli sebenarnya.
+
+### Uji manual: hitungan kertas vs aplikasi
+
+Gula: stok 2.000 gram @ Rp 15/gram. Beli 1 kemasan (1.000 gram) seharga Rp 14.000.
+
+| Besaran | Hitungan kertas | Hasil aplikasi | Cocok? |
+|---|---|---|---|
+| Stok baru | 2.000 + 1.000 = 3.000 gram | 3.000 gram | Ya |
+| Harga rata-rata baru | (2.000 × 15 + 14.000) ÷ 3.000 = 44.000 ÷ 3.000 = 14,67 | Rp 14,67/gram | Ya |
+
+| Sebelum | Pratinjau di form | Sesudah |
+|---|---|---|
+| ![C sebelum](screenshots/c-pembelian-sebelum.png) | ![C pratinjau](screenshots/c-pembelian-pratinjau.png) | ![C sesudah](screenshots/c-stok-sesudah.png) |
+
 ## Struktur Folder
 
 ```
@@ -626,7 +657,7 @@ File: `test/alur_inti_test.dart` — 5 kasus: alur penuh di ukuran ponsel, alur 
 (NavigationRail, isi ≤ 900 px), jalur gagal stok kurang, ubah lalu hapus dari Laporan, dan dua
 ukuran layar bergantian.
 
-Total: **54 tes** (`flutter test`), termasuk tes Tahap A1 (satuan resep), A2 (metode bayar), dan A3 (menu tanpa resep).
+Total: **61 tes** (`flutter test`), termasuk tes Tahap A1 (satuan resep), A2 (metode bayar), A3 (menu tanpa resep), dan C (catat pembelian & harga rata-rata).
 
 ## Style Guide
 
