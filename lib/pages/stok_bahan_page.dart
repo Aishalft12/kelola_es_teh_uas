@@ -7,6 +7,7 @@ import '../widgets/keadaan_kosong.dart';
 import '../widgets/keadaan_stream.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/tombol_keluar.dart';
+import 'catat_pembelian_page.dart';
 
 /// Halaman Stok Bahan — frame Must dari wireframe Figma
 /// Menampilkan: daftar bahan (stok, batas minimum, status Aman/Menipis),
@@ -81,7 +82,7 @@ class _StokBahanPageState extends State<StokBahanPage> {
                               ),
                               // Biaya per satuan — dasar perhitungan laba kotor
                               trailing: Text(
-                                '${formatRupiah(bahan.biayaPerSatuan.round())}/${bahan.satuan}',
+                                '${formatHargaSatuan(bahan.biayaPerSatuan)}/${bahan.satuan}',
                                 style: const TextStyle(
                                   fontSize: 11,
                                   color: AppColors.textSecondary,
@@ -98,15 +99,11 @@ class _StokBahanPageState extends State<StokBahanPage> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: FilledButton.icon(
-              onPressed: () {
-                // Form Catat Pembelian (menambah stok) dibuat setelah CRUD
-                // lengkap, sesuai rencana pada proposal.
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Form Catat Pembelian sedang dikembangkan'),
-                  ),
-                );
-              },
+              // Tahap C: buka form Catat Pembelian (bahan masuk)
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const CatatPembelianPage()),
+              ),
               icon: const Icon(Icons.shopping_cart),
               label: const Text('Catat Pembelian'),
             ),

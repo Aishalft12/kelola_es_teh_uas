@@ -131,6 +131,10 @@ class Bahan {
   /// Jumlah satuan di dalam satu kemasan (mis. 500 gram per pack).
   final double isiKemasan;
 
+  /// Tahap C — harga rata-rata tertimbang per satuan (rupiah per gram/ml/pcs).
+  /// null = belum pernah ada pembelian tercatat; dipakai harga kemasan awal.
+  final double? hargaRata;
+
   const Bahan({
     required this.id,
     required this.nama,
@@ -139,10 +143,14 @@ class Bahan {
     required this.stokMinimum,
     required this.hargaBeli,
     required this.isiKemasan,
+    this.hargaRata,
   });
 
   /// Biaya satu satuan bahan (rupiah per gram / ml / pcs).
-  double get biayaPerSatuan => isiKemasan == 0 ? 0 : hargaBeli / isiKemasan;
+  /// Memakai harga rata-rata tertimbang bila sudah ada pembelian (Tahap C),
+  /// sehingga biaya bahan & laba kotor mengikuti harga beli sebenarnya.
+  double get biayaPerSatuan =>
+      hargaRata ?? (isiKemasan == 0 ? 0 : hargaBeli / isiKemasan);
 
   Bahan denganStok(double stokBaru) => Bahan(
     id: id,
@@ -152,6 +160,19 @@ class Bahan {
     stokMinimum: stokMinimum,
     hargaBeli: hargaBeli,
     isiKemasan: isiKemasan,
+    hargaRata: hargaRata,
+  );
+
+  /// Tahap C — bahan setelah pembelian: stok dan harga rata-rata baru.
+  Bahan setelahPembelian(double stokBaru, double hargaRataBaru) => Bahan(
+    id: id,
+    nama: nama,
+    satuan: satuan,
+    stok: stokBaru,
+    stokMinimum: stokMinimum,
+    hargaBeli: hargaBeli,
+    isiKemasan: isiKemasan,
+    hargaRata: hargaRataBaru,
   );
 
   Map<String, dynamic> toMap() => {
@@ -162,6 +183,7 @@ class Bahan {
     'stok_minimum': stokMinimum,
     'harga_beli': hargaBeli,
     'isi_kemasan': isiKemasan,
+    if (hargaRata != null) 'harga_rata': hargaRata,
   };
 
   factory Bahan.fromMap(String id, Map<String, dynamic> d) => Bahan(
@@ -172,6 +194,8 @@ class Bahan {
     stokMinimum: _keDouble(d['stok_minimum']),
     hargaBeli: _keInt(d['harga_beli']),
     isiKemasan: _keDouble(d['isi_kemasan']),
+    // Bahan lama belum punya harga_rata → null (pakai harga kemasan)
+    hargaRata: d['harga_rata'] == null ? null : _keDouble(d['harga_rata']),
   );
 }
 
@@ -427,6 +451,15 @@ String formatRupiah(int nilai) {
   return 'Rp ${negatif ? '-' : ''}$hasil';
 }
 
+/// Harga per satuan dengan 2 angka desimal bila perlu: 50 → "Rp 50",
+/// 14.074 → "Rp 14,07" (harga rata-rata tertimbang jarang bulat).
+String formatHargaSatuan(double nilai) {
+  final bulat = nilai.roundToDouble();
+  if ((nilai - bulat).abs() < 0.005) return formatRupiah(bulat.toInt());
+  final bagian = nilai.toStringAsFixed(2).split('.');
+  return '${formatRupiah(int.parse(bagian[0]))},${bagian[1]}';
+}
+
 /// Format angka desimal tanpa nol di belakang koma (110.0 → "110")
 String formatJumlah(double nilai) {
   if (nilai == nilai.roundToDouble()) return nilai.toStringAsFixed(0);
@@ -459,6 +492,10 @@ Bahan? _cariBahan(List<Bahan> daftar, String id) {
   }
   return null;
 }
+
+/// Cari bahan berdasarkan id; null bila id kosong atau tidak ditemukan.
+Bahan? cariBahanById(List<Bahan> daftar, String? id) =>
+    id == null ? null : _cariBahan(daftar, id);
 
 Menu? cariMenu(List<Menu> daftar, String id) {
   for (final m in daftar) {
@@ -722,4 +759,104 @@ HasilSusun susunUbahPenjualan({
     metodeBayar: metodeBayar ?? lama.metodeBayar,
   );
   return HasilSusun.berhasil(RencanaPenjualan(penjualanBaru, stokBaru));
+}
+
+// ===== Tahap C: Catat Pembelian (bahan masuk) =====
+
+/// Hasil hitung satu pembelian, sebelum disimpan.
+class HasilHitungPembelian {
+  final double stokLama;
+  final double stokBaru;
+  final double hargaRataLama;
+  final double hargaRataBaru;
+
+  const HasilHitungPembelian({
+    required this.stokLama,
+    required this.stokBaru,
+    required this.hargaRataLama,
+    required this.hargaRataBaru,
+  });
+}
+
+/// Rumus harga rata-rata tertimbang (Bab II):
+///
+///   harga baru = (stok lama × harga lama + harga pembelian) ÷ (stok lama + jumlah beli)
+///
+/// - harga lama      : harga rata-rata per satuan sebelum pembelian
+/// - harga pembelian : harga TOTAL yang dibayar untuk pembelian ini
+/// - jumlah beli     : dalam satuan dasar (gram / ml / pcs)
+/// Stok minus dianggap 0 supaya harga tidak ikut terdistorsi.
+HasilHitungPembelian hitungPembelian({
+  required Bahan bahan,
+  required double jumlahBeli,
+  required int hargaTotal,
+}) {
+  final stokLama = bahan.stok < 0 ? 0.0 : bahan.stok;
+  final hargaLama = bahan.biayaPerSatuan;
+  final stokBaru = stokLama + jumlahBeli;
+  final hargaBaru = (stokLama * hargaLama + hargaTotal) / stokBaru;
+  return HasilHitungPembelian(
+    stokLama: stokLama,
+    stokBaru: stokBaru,
+    hargaRataLama: hargaLama,
+    hargaRataBaru: hargaBaru,
+  );
+}
+
+/// Validasi isian form pembelian. null = valid.
+String? validasiPembelian({
+  required double? jumlahBeli,
+  required int? hargaTotal,
+}) {
+  if (jumlahBeli == null || jumlahBeli <= 0)
+    return 'Jumlah beli harus lebih dari 0';
+  if (hargaTotal == null || hargaTotal <= 0)
+    return 'Harga total harus lebih dari 0';
+  return null;
+}
+
+/// Pembelian — collection `pembelian`, satu dokumen per bahan masuk.
+/// Menyimpan angka sebelum & sesudah supaya hitungan bisa diperiksa ulang.
+class Pembelian {
+  final String id;
+  final String idPengguna;
+  final String idBahan;
+  final String namaBahan;
+  final String satuan;
+  final double jumlah;
+  final int hargaTotal;
+  final double stokLama;
+  final double stokBaru;
+  final double hargaRataLama;
+  final double hargaRataBaru;
+  final DateTime tanggal;
+
+  const Pembelian({
+    this.id = '',
+    required this.idPengguna,
+    required this.idBahan,
+    required this.namaBahan,
+    required this.satuan,
+    required this.jumlah,
+    required this.hargaTotal,
+    required this.stokLama,
+    required this.stokBaru,
+    required this.hargaRataLama,
+    required this.hargaRataBaru,
+    required this.tanggal,
+  });
+
+  Map<String, dynamic> toMap() => {
+    'id_pembelian': id,
+    'id_pengguna': idPengguna,
+    'id_bahan': idBahan,
+    'nama_bahan': namaBahan,
+    'satuan': satuan,
+    'jumlah': jumlah,
+    'harga_total': hargaTotal,
+    'stok_lama': stokLama,
+    'stok_baru': stokBaru,
+    'harga_rata_lama': hargaRataLama,
+    'harga_rata_baru': hargaRataBaru,
+  };
 }

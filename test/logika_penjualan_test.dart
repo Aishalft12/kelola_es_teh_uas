@@ -36,6 +36,108 @@ void main() {
     expect(teksTakaranResep(resep[0], const []), '5 per gelas');
   });
 
+  group('Tahap C — Catat Pembelian & harga rata-rata tertimbang', () {
+    test(
+      'Contoh hitungan kertas: stok 80 g @ Rp 15, beli 1.000 g Rp 14.000',
+      () {
+        const gula = Bahan(
+          id: 'g',
+          nama: 'Gula',
+          satuan: 'gram',
+          stok: 80,
+          stokMinimum: 200,
+          hargaBeli: 15000,
+          isiKemasan: 1000, // Rp 15/gram
+        );
+        final h = hitungPembelian(
+          bahan: gula,
+          jumlahBeli: 1000,
+          hargaTotal: 14000,
+        );
+        // (80 × 15 + 14.000) ÷ (80 + 1.000) = 15.200 ÷ 1.080 = 14,074...
+        expect(h.stokBaru, 1080);
+        expect(h.hargaRataLama, 15);
+        expect(h.hargaRataBaru, closeTo(14.074, 0.001));
+        expect(formatHargaSatuan(h.hargaRataBaru), 'Rp 14,07');
+      },
+    );
+
+    test('Stok 0 → harga baru = harga total ÷ jumlah beli', () {
+      const teh = Bahan(
+        id: 't',
+        nama: 'Teh',
+        satuan: 'gram',
+        stok: 0,
+        stokMinimum: 100,
+        hargaBeli: 25000,
+        isiKemasan: 500,
+      );
+      final h = hitungPembelian(bahan: teh, jumlahBeli: 500, hargaTotal: 30000);
+      expect(h.hargaRataBaru, 60);
+    });
+
+    test('Validasi isian', () {
+      expect(
+        validasiPembelian(jumlahBeli: 0, hargaTotal: 1000),
+        'Jumlah beli harus lebih dari 0',
+      );
+      expect(
+        validasiPembelian(jumlahBeli: 10, hargaTotal: null),
+        'Harga total harus lebih dari 0',
+      );
+      expect(validasiPembelian(jumlahBeli: 10, hargaTotal: 1000), isNull);
+    });
+
+    test(
+      'Layanan: stok bertambah, harga rata-rata tersimpan, riwayat tercatat',
+      () async {
+        final l = LayananMemori();
+        // Gula awal: 110 g @ Rp 15
+        final hasil = await l.catatPembelian(
+          idBahan: 'bahan2',
+          jumlahBeli: 1000,
+          hargaTotal: 14000,
+        );
+        expect(hasil.berhasil, isTrue);
+        final gula = bahan(l, 'bahan2');
+        expect(gula.stok, 1110);
+        // (110 × 15 + 14.000) ÷ 1.110 = 15.650 ÷ 1.110 = 14,099...
+        expect(gula.hargaRata, closeTo(14.099, 0.001));
+        expect(l.semuaPembelian.single.hargaTotal, 14000);
+        expect(l.semuaPembelian.single.stokLama, 110);
+        // Biaya bahan penjualan berikutnya memakai harga rata-rata baru
+        // Es Teh Manis: 5 g teh × 50 + 15 g gula × 14,099 + 1 gelas × 300 = 761,49 → 761 (dibulatkan)
+        expect(biayaBahanMenu(menu('menu1'), l.bahanSaatIni), 761);
+      },
+    );
+
+    test('Isian tidak valid ditolak, stok tidak berubah', () async {
+      final l = LayananMemori();
+      final hasil = await l.catatPembelian(
+        idBahan: 'bahan2',
+        jumlahBeli: 0,
+        hargaTotal: 14000,
+      );
+      expect(hasil.berhasil, isFalse);
+      expect(bahan(l, 'bahan2').stok, 110);
+      expect(l.semuaPembelian, isEmpty);
+    });
+
+    test('Bahan lama tanpa harga_rata tetap terbaca; harga_rata tersimpan bolak-balik', () {
+      final lama = Bahan.fromMap('x', {
+        'nama': 'Teh',
+        'satuan': 'gram',
+        'stok': 10,
+        'harga_beli': 25000,
+        'isi_kemasan': 500,
+      });
+      expect(lama.hargaRata, isNull);
+      expect(lama.biayaPerSatuan, 50);
+      final baru = lama.setelahPembelian(20, 55.5);
+      expect(Bahan.fromMap('x', baru.toMap()).hargaRata, 55.5);
+    });
+  });
+
   group('Tahap A3 — menu tanpa resep tidak bisa dijual', () {
     test('Label status menu', () {
       expect(labelStatusMenu(menu('menu1')), 'Tersedia');

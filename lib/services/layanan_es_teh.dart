@@ -69,6 +69,15 @@ abstract class LayananEsTeh {
     required String idPenjualan,
     required List<Menu> daftarMenu,
   });
+
+  /// Tahap C — catat pembelian (bahan masuk): stok bertambah dan harga
+  /// rata-rata tertimbang diperbarui, lalu riwayatnya disimpan di `pembelian`.
+  /// [jumlahBeli] dalam satuan dasar bahan (gram / ml / pcs).
+  Future<HasilSimpan> catatPembelian({
+    required String idBahan,
+    required double jumlahBeli,
+    required int hargaTotal,
+  });
 }
 
 class NamaMenuDuplikatException implements Exception {

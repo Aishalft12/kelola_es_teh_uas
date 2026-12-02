@@ -229,6 +229,45 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Tahap C — Catat Pembelian per kemasan: pratinjau rumus, stok & harga rata-rata terbarui',
+    (tester) async {
+      await buka(tester, ukuranPonsel);
+      await tester.tap(find.text('Stok').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Catat Pembelian'));
+      await tester.pumpAndSettle();
+
+      // Pilih Gula (stok 110 g @ Rp 15/g), beli 1 kemasan = 1.000 g seharga Rp 14.000
+      await tester.tap(find.byKey(const Key('pilih-bahan')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gula').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('kemasan (1000 gram)'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('isi-jumlah')), '1');
+      await tester.enterText(find.byKey(const Key('isi-harga')), '14.000');
+      await tester.pump();
+
+      // (110 × 15 + 14.000) ÷ (110 + 1.000) = 14,099...
+      expect(find.text('Stok: 110 → 1110 gram'), findsOneWidget);
+      expect(
+        find.text('Harga rata-rata: Rp 15 → Rp 14,10/gram'),
+        findsOneWidget,
+      );
+
+      await tester.ensureVisible(find.byKey(const Key('simpan-pembelian')));
+      await tester.tap(find.byKey(const Key('simpan-pembelian')));
+      await tester.pumpAndSettle();
+
+      // Kembali ke halaman Stok dengan angka baru
+      expect(find.text('Stok Bahan'), findsOneWidget);
+      expect(find.text('Stok: 1110 gram • Min: 200 gram'), findsOneWidget);
+      expect(find.text('Rp 14,10/gram'), findsOneWidget);
+      expect(layanan.semuaPembelian.single.jumlah, 1000);
+    },
+  );
+
   testWidgets('Alur 5 — dua ukuran layar bergantian: data dan tab tetap sama', (
     tester,
   ) async {

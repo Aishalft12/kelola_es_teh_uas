@@ -28,6 +28,16 @@ service cloud.firestore {
       allow read, write: if sudahMasuk();
     }
 
+    // Tahap C — riwayat pembelian (bahan masuk): dicatat oleh pengguna yang
+    // login atas namanya sendiri, dibaca semua pengguna, tidak boleh diubah
+    // atau dihapus supaya jejak harga rata-rata tetap utuh.
+    match /pembelian/{idPembelian} {
+      allow create: if sudahMasuk()
+                    && request.resource.data.id_pengguna == request.auth.uid;
+      allow read: if sudahMasuk();
+      allow update, delete: if false;
+    }
+
     // Penjualan: hanya pemilik, ubah/hapus hanya selama status Tercatat
     match /penjualan/{idPenjualan} {
       allow create: if pemilik(request.resource.data)

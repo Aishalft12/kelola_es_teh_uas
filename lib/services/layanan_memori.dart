@@ -14,6 +14,7 @@ class LayananMemori implements LayananEsTeh {
   final List<Menu> _menu;
   final List<Bahan> _bahan;
   final List<Penjualan> _penjualan = [];
+  final List<Pembelian> _pembelian = [];
   final _berubah = StreamController<void>.broadcast();
   int _nomor = 0;
 
@@ -28,6 +29,7 @@ class LayananMemori implements LayananEsTeh {
   List<Menu> get menuSaatIni => List.unmodifiable(_menu);
   List<Bahan> get bahanSaatIni => List.unmodifiable(_bahan);
   List<Penjualan> get semuaPenjualan => List.unmodifiable(_penjualan);
+  List<Pembelian> get semuaPembelian => List.unmodifiable(_pembelian);
 
   void _beriTahu() => _berubah.add(null);
 
@@ -206,6 +208,50 @@ class LayananMemori implements LayananEsTeh {
     return const HasilSimpan(
       true,
       'Penjualan dihapus — stok bahan dikembalikan',
+    );
+  }
+
+  @override
+  Future<HasilSimpan> catatPembelian({
+    required String idBahan,
+    required double jumlahBeli,
+    required int hargaTotal,
+  }) async {
+    final salah = validasiPembelian(
+      jumlahBeli: jumlahBeli,
+      hargaTotal: hargaTotal,
+    );
+    if (salah != null) return HasilSimpan(false, salah);
+    final i = _bahan.indexWhere((b) => b.id == idBahan);
+    if (i < 0) return const HasilSimpan(false, 'Bahan tidak ditemukan.');
+    final bahan = _bahan[i];
+    final h = hitungPembelian(
+      bahan: bahan,
+      jumlahBeli: jumlahBeli,
+      hargaTotal: hargaTotal,
+    );
+
+    _bahan[i] = bahan.setelahPembelian(h.stokBaru, h.hargaRataBaru);
+    _pembelian.add(
+      Pembelian(
+        id: 'beli-${_pembelian.length + 1}',
+        idPengguna: uidAktif,
+        idBahan: bahan.id,
+        namaBahan: bahan.nama,
+        satuan: bahan.satuan,
+        jumlah: jumlahBeli,
+        hargaTotal: hargaTotal,
+        stokLama: h.stokLama,
+        stokBaru: h.stokBaru,
+        hargaRataLama: h.hargaRataLama,
+        hargaRataBaru: h.hargaRataBaru,
+        tanggal: DateTime.now(),
+      ),
+    );
+    _beriTahu();
+    return HasilSimpan(
+      true,
+      'Pembelian tersimpan — stok ${bahan.nama} ${formatJumlah(h.stokBaru)} ${bahan.satuan}',
     );
   }
 }

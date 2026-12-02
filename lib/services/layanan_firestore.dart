@@ -397,6 +397,72 @@ class LayananFirestore implements LayananEsTeh {
       return HasilSimpan(false, pesanGagalFirestore(e.code));
     }
   }
+
+  // ===== Tahap C: Catat Pembelian =====
+
+  /// Satu transaction: baca bahan terbaru → hitung stok & harga rata-rata
+  /// baru → update bahan + buat dokumen pembelian. Bila salah satu gagal,
+  /// tidak ada yang berubah.
+  @override
+  Future<HasilSimpan> catatPembelian({
+    required String idBahan,
+    required double jumlahBeli,
+    required int hargaTotal,
+  }) async {
+    final user = _auth.currentUser;
+    if (user == null)
+      return const HasilSimpan(false, 'Sesi berakhir. Silakan masuk kembali.');
+    final salah = validasiPembelian(
+      jumlahBeli: jumlahBeli,
+      hargaTotal: hargaTotal,
+    );
+    if (salah != null) return HasilSimpan(false, salah);
+
+    final refBahan = _bahan.doc(idBahan);
+    final refPembelian = _db.collection('pembelian').doc();
+    try {
+      return await _db.runTransaction<HasilSimpan>((tx) async {
+        final snap = await tx.get(refBahan);
+        final data = snap.data();
+        if (data == null)
+          return const HasilSimpan(false, 'Bahan tidak ditemukan.');
+        final bahan = Bahan.fromMap(snap.id, data);
+        final h = hitungPembelian(
+          bahan: bahan,
+          jumlahBeli: jumlahBeli,
+          hargaTotal: hargaTotal,
+        );
+
+        tx.update(refBahan, {
+          'stok': h.stokBaru,
+          'harga_rata': h.hargaRataBaru,
+        });
+        tx.set(refPembelian, {
+          ...Pembelian(
+            id: refPembelian.id,
+            idPengguna: user.uid,
+            idBahan: bahan.id,
+            namaBahan: bahan.nama,
+            satuan: bahan.satuan,
+            jumlah: jumlahBeli,
+            hargaTotal: hargaTotal,
+            stokLama: h.stokLama,
+            stokBaru: h.stokBaru,
+            hargaRataLama: h.hargaRataLama,
+            hargaRataBaru: h.hargaRataBaru,
+            tanggal: DateTime.now(),
+          ).toMap(),
+          'tanggal': FieldValue.serverTimestamp(),
+        });
+        return HasilSimpan(
+          true,
+          'Pembelian tersimpan — stok ${bahan.nama} ${formatJumlah(h.stokBaru)} ${bahan.satuan}',
+        );
+      });
+    } on FirebaseException catch (e) {
+      return HasilSimpan(false, pesanGagalFirestore(e.code));
+    }
+  }
 }
 
 /// Pesan ramah untuk kode error Firestore.
