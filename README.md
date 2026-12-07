@@ -484,19 +484,26 @@ Ketiganya dibangun dari **satu `StreamBuilder`** stream bahan.
 
 | # | Kasus uji | Hasil yang diharapkan | Hasil nyata |
 |---|---|---|---|
-| 1 | Cari `gula` (huruf kecil) / `GULA` | Hanya kartu Gula yang tampil | U13_1 |
-| 2 | Cari satuan `ml` | Hanya Susu yang tampil | U13_2 |
-| 3 | Chip **Menipis** | Hanya bahan menipis; angka chip sesuai | U13_3 |
-| 4 | Kata kunci `gram` + chip **Aman** | Harus cocok keduanya (Teh) | U13_4 |
-| 5 | Cari `kopi` (tidak ada) | Pesan "Tidak ada bahan yang cocok", bukan "Belum ada bahan" | U13_5 |
-| 6 | Lebar 1440 px dan 390 px | Grid 2 kolom ↔ 1 kolom; tidak meluber | U13_6 |
+| 1 | Cari `gula` (huruf kecil) / `GULA` | Hanya kartu Gula yang tampil | Berhasil — ketik `gula`: hanya Gula tampil, angka chip tetap (Semua 4) |
+| 2 | Cari satuan `ml` | Hanya Susu yang tampil | Berhasil — hanya Susu tampil (tes otomatis) |
+| 3 | Chip **Menipis** | Hanya bahan menipis; angka chip sesuai | Berhasil — Menipis (1) menampilkan 1 bahan; jumlah chip sesuai ringkasan |
+| 4 | Kata kunci `gram` + chip **Aman** | Harus cocok keduanya (Teh) | Berhasil — hanya yang cocok kata kunci dan status (tes otomatis) |
+| 5 | Cari `kopi` (tidak ada) | Pesan "Tidak ada bahan yang cocok", bukan "Belum ada bahan" | Berhasil — ketik `kopi`: "Tidak ada bahan yang cocok. Ubah kata kunci atau filter." |
+| 6 | Lebar 1440 px dan 390 px | Grid 2 kolom ↔ 1 kolom; tidak meluber | Berhasil — layar laptop 2 kolom; HP (iPhone) 1 kolom + NavigationBar; tidak meluber |
 
 Kasus di atas juga diuji otomatis di `test/pencarian_filter_test.dart` (10 tes).
 
 ### Bukti: Dua Ukuran Layar
 
-![Stok di layar lebar (2 kolom)](screenshots/m13-stok-web.png)
-![Stok di layar ponsel (1 kolom)](screenshots/m13-stok-ponsel.png)
+Diambil dari versi online **https://es-teh-23010550012.web.app**.
+
+| Layar lebar — 2 kolom | Ponsel (HP asli) — 1 kolom |
+|---|---|
+| ![Stok di layar lebar](screenshots/m13-stok-web.png) | ![Stok di ponsel](screenshots/m13-stok-ponsel.jpg) |
+
+| Cari `gula` | Kata kunci tidak ada (`kopi`) |
+|---|---|
+| ![Cari gula](screenshots/m13-cari-gula.png) | ![Tidak cocok](screenshots/m13-tidak-cocok.png) |
 
 ## Pengembangan Skripsi — Tahap A (Iterasi 1)
 
