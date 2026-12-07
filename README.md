@@ -452,6 +452,52 @@ Setelah **Simpan Penjualan** (2 × Es Teh Manis), aplikasi otomatis membuka Lapo
 
 ![Laporan setelah simpan di ukuran ponsel](screenshots/alur-ponsel.png)
 
+## Pencarian, Filter Status & Tampilan Responsif (Minggu 13)
+
+Diterapkan di halaman **Stok Bahan**: data bahan akan bertambah banyak (target 36 menu Teh Desa
+dengan banyak bahan), dan pemilik perlu cepat menemukan bahan yang **Menipis** atau **Habis**.
+
+### Di mana menyaring: Dart, bukan query Firestore
+
+- Bahan satu usaha kecil hanya puluhan dokumen dan sudah dilanggan lewat **satu stream**.
+- Pencarian "mengandung kata" tanpa beda huruf tidak didukung query Firestore biasa.
+- Status Aman/Menipis/Habis tidak tersimpan sebagai field; dihitung dari stok vs stok minimum.
+
+Fungsi murni di `lib/utils/filter_bahan.dart`:
+
+| Fungsi | Kegunaan |
+|---|---|
+| `saringBahan(daftar, kataKunci:, status:)` | Cari di **nama** atau **satuan** (huruf kecil, spasi dirapikan) + filter status; keduanya harus cocok |
+| `hitungStatusStok(daftar)` | Jumlah Aman / Menipis / Habis + total, dari **data lengkap** (angka chip tidak berubah saat mencari) |
+| `filterAktif(...)` | Membedakan pesan "belum ada bahan" dan "tidak ada yang cocok" |
+
+### Yang tampil di halaman Stok
+
+1. **Ringkasan**: kotak Aman / Menipis / Habis / Total.
+2. **Kotak cari** nama bahan atau satuan (mis. `gula`, `ml`).
+3. **Chip status berjumlah**: Semua (4) · Aman (3) · Menipis (1) · Habis (0), bisa digabung dengan pencarian; tombol Reset.
+4. **Daftar**: satu kolom bila isi < 860 px, **grid dua kolom** bila ≥ 860 px; tinggi kartu dipatok (`mainAxisExtent`) supaya tidak meluber.
+
+Ketiganya dibangun dari **satu `StreamBuilder`** stream bahan.
+
+### Tabel Uji Pencarian, Filter, dan Tata Letak
+
+| # | Kasus uji | Hasil yang diharapkan | Hasil nyata |
+|---|---|---|---|
+| 1 | Cari `gula` (huruf kecil) / `GULA` | Hanya kartu Gula yang tampil | U13_1 |
+| 2 | Cari satuan `ml` | Hanya Susu yang tampil | U13_2 |
+| 3 | Chip **Menipis** | Hanya bahan menipis; angka chip sesuai | U13_3 |
+| 4 | Kata kunci `gram` + chip **Aman** | Harus cocok keduanya (Teh) | U13_4 |
+| 5 | Cari `kopi` (tidak ada) | Pesan "Tidak ada bahan yang cocok", bukan "Belum ada bahan" | U13_5 |
+| 6 | Lebar 1440 px dan 390 px | Grid 2 kolom ↔ 1 kolom; tidak meluber | U13_6 |
+
+Kasus di atas juga diuji otomatis di `test/pencarian_filter_test.dart` (10 tes).
+
+### Bukti: Dua Ukuran Layar
+
+![Stok di layar lebar (2 kolom)](screenshots/m13-stok-web.png)
+![Stok di layar ponsel (1 kolom)](screenshots/m13-stok-ponsel.png)
+
 ## Pengembangan Skripsi — Tahap A (Iterasi 1)
 
 Perbaikan kecil yang aturannya sudah pasti dari Bab I. Setiap poin diuji lalu di-push terpisah.
@@ -603,9 +649,12 @@ lib/
 │   ├── menu_resep_page.dart       # Halaman 1: Menu dan Resep (StatefulWidget)
 │   ├── menu_form_page.dart        # Form Tambah Menu (Minggu 7)
 │   ├── penjualan_page.dart        # Halaman 2: Penjualan
-│   ├── stok_bahan_page.dart       # Halaman 3: Stok Bahan
+│   ├── stok_bahan_page.dart       # Halaman 3: Stok Bahan (+ cari, filter, grid — Minggu 13)
+│   ├── catat_pembelian_page.dart  # Form Catat Pembelian (Tahap C)
 │   ├── laporan_page.dart          # Halaman 4: Laporan
 │   └── resep_page.dart            # Halaman turunan: Resep per menu
+├── utils/
+│   └── filter_bahan.dart          # Fungsi penyaring & hitung status stok (Minggu 13)
 └── widgets/
     ├── keadaan_kosong.dart         # Widget keadaan kosong (ikon + pesan)
     ├── tombol_keluar.dart          # Tombol Keluar di AppBar (Minggu 9)
@@ -681,7 +730,12 @@ File: `test/alur_inti_test.dart` — 5 kasus: alur penuh di ukuran ponsel, alur 
 (NavigationRail, isi ≤ 900 px), jalur gagal stok kurang, ubah lalu hapus dari Laporan, dan dua
 ukuran layar bergantian.
 
-Total: **63 tes** (`flutter test`), termasuk tes Tahap A1 (satuan resep), A2 (metode bayar), A3 (menu tanpa resep), C (catat pembelian & harga rata-rata), dan B5 (peran pengguna).
+### Tes Pencarian & Filter (Minggu 13)
+File: `test/pencarian_filter_test.dart` — 10 kasus: 6 unit test fungsi penyaring (nama, satuan,
+status, gabungan, jumlah per status, pembeda pesan kosong) dan 4 widget test (chip berjumlah tetap
+saat mencari, filter + kata kunci tidak cocok + Reset, tanpa data, grid 2 kolom ↔ 1 kolom).
+
+Total: **73 tes** (`flutter test`), termasuk tes Tahap A1 (satuan resep), A2 (metode bayar), A3 (menu tanpa resep), C (catat pembelian & harga rata-rata), B5 (peran pengguna), dan Minggu 13 (pencarian & filter).
 
 ## Style Guide
 
