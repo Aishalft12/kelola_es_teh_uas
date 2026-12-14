@@ -207,11 +207,44 @@ void main() {
 
       // Koneksi pulih → simpan ulang berhasil tanpa mengisi ulang
       tutupSnackBar(tester);
-    await tester.pumpAndSettle(); // SnackBar benar-benar hilang sebelum tap
+      await tester.pumpAndSettle(); // SnackBar benar-benar hilang sebelum tap
       layanan.aturSimulasiGagal(gagalTulis: false);
       await tester.tap(find.text('Simpan Penjualan'));
       await tester.pumpAndSettle();
       expect(layanan.semuaPenjualan.single.total, 10000);
+    },
+  );
+
+  testWidgets(
+    'TC-10 Koneksi putus setelah data terkirim: Simpan diulang tidak menggandakan penjualan & stok (BUG-07)',
+    (tester) async {
+      await buka(tester);
+      await keTab(tester, 'Penjualan');
+      await tambahGelas(tester, 'Es Teh Manis', 1);
+
+      // Data sampai di server, tetapi balasan hilang → pengguna melihat pesan batas waktu
+      layanan.aturSimulasiGagal(balasanHilang: true);
+      await tester.tap(find.text('Simpan Penjualan'));
+      await tester.pumpAndSettle();
+      expect(find.text(pesanBatasWaktu), findsOneWidget);
+      expect(layanan.semuaPenjualan.length, 1);
+
+      // Koneksi pulih → pengguna menekan Simpan lagi tanpa mengubah keranjang
+      tutupSnackBar(tester);
+      await tester.pumpAndSettle();
+      layanan.aturSimulasiGagal(balasanHilang: false);
+      await tester.tap(find.text('Simpan Penjualan'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Penjualan sudah tersimpan sebelumnya.'),
+        findsOneWidget,
+      );
+      expect(layanan.semuaPenjualan.length, 1); // tidak dobel
+      expect(
+        layanan.bahanSaatIni.firstWhere((b) => b.id == 'bahan2').stok,
+        95,
+      ); // gula −15 sekali saja
     },
   );
 

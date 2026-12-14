@@ -527,8 +527,9 @@ data kosong, dan koneksi gagal. Koneksi gagal diuji dua cara:
 | TC-07 | Koneksi gagal | Offline saat **Simpan Penjualan** | Pesan galat, keranjang tidak hilang, tombol aktif lagi, tidak pindah tab | U14_7 |
 | TC-08 | Koneksi gagal | Offline saat **Simpan Pembelian** | Pesan galat, tetap di form, stok tidak berubah | U14_8 |
 | TC-09 | Koneksi gagal | Halaman Resep saat data bahan gagal dimuat | Takaran tetap tampil + peringatan satuan gagal dimuat | U14_9 |
+| TC-10 | Koneksi gagal | Koneksi putus setelah data terkirim, lalu Simpan ditekan lagi | Penjualan & pengurangan stok hanya tercatat **sekali** | U14_10 |
 
-TC-01 s.d. TC-09 juga diuji otomatis di `test/pengujian_skenario_test.dart`.
+TC-01 s.d. TC-10 juga diuji otomatis di `test/pengujian_skenario_test.dart`.
 
 ### Bug Log
 
@@ -536,6 +537,7 @@ TC-01 s.d. TC-09 juga diuji otomatis di `test/pengujian_skenario_test.dart`.
 |---|---|---|---|---|---|
 | BUG-01 | P1 · Tinggi | `keadaan_stream.dart` + 5 halaman | Layar "Data gagal dimuat" tidak punya tombol pemulihan; pengguna harus memuat ulang browser | `GagalMemuat(onCobaLagi:)` membuka langganan stream baru (Menu, Penjualan, Stok, Laporan, Catat Pembelian) | Selesai (TC-05, TC-06) |
 | BUG-02 | P1 · Tinggi | `layanan_firestore.dart` | Pengecekan data awal bisa membaca **cache lokal** yang kosong saat offline, sehingga data contoh berisiko menimpa stok asli (ditemukan lewat audit kode) | Cek memakai `GetOptions(source: Source.server)` | Selesai |
+| BUG-07 | P0 · Kritis | `layanan_firestore.dart`, `penjualan_page.dart`, `catat_pembelian_page.dart` | **Ditemukan saat uji manual (Wi-Fi dimatikan):** tombol Simpan Penjualan berputar terus tanpa pesan, bahkan setelah 30 detik dan setelah Wi-Fi dinyalakan lagi. Setelah halaman di-refresh, penjualan itu **tidak tersimpan**, sehingga kasir harus mengulang tanpa pernah diberi tahu. Bila koneksi kembali di tengah proses, menekan Simpan lagi juga berisiko menggandakan penjualan & stok | (1) Batas waktu 15 detik lalu pesan jelas; (2) setiap isi keranjang memakai **id tetap**, server mengecek "sudah tersimpan?" sehingga simpan ulang tidak menggandakan (juga untuk Catat Pembelian); (3) Rules mengizinkan membaca dokumen yang belum ada | U14_BUG07 |
 | BUG-03 | P2 · Sedang | `resep_page.dart` | Bila data bahan gagal dimuat, satuan hilang tanpa pemberitahuan | Peringatan "Satuan bahan gagal dimuat" | Selesai (TC-09) |
 | BUG-04 | P2 · Sedang | `stok_bahan_page.dart` | Pesan "Tidak ada bahan yang cocok" tidak menyediakan aksi pemulihan | Tombol **Reset Filter** di pesan kosong | Selesai |
 | BUG-05 | P1 · Tinggi | Hosting (cache browser) | Setelah deploy, browser biasa masih menampilkan versi lama (ditemukan saat uji Minggu 12–13); sementara memakai jendela Incognito | Diatur saat build & deploy produksi | Ditunda ke Minggu 15 |
@@ -543,9 +545,11 @@ TC-01 s.d. TC-09 juga diuji otomatis di `test/pengujian_skenario_test.dart`.
 
 Prioritas: **P0** aplikasi tidak bisa dipakai / data hilang · **P1** fitur utama terganggu · **P2** mengganggu tetapi ada jalan lain.
 
-### Bukti Uji Offline (Chrome DevTools)
+### Bukti Uji Offline (Wi-Fi dimatikan)
 
-![Offline saat simpan](screenshots/m14-offline-simpan.png)
+Sebelum perbaikan BUG-07: tombol **Simpan Penjualan** terus berputar tanpa pesan.
+
+![Offline saat simpan — sebelum perbaikan](screenshots/m14-offline-simpan.png)
 
 ## Pengembangan Skripsi — Tahap A (Iterasi 1)
 
@@ -785,10 +789,10 @@ status, gabungan, jumlah per status, pembeda pesan kosong) dan 4 widget test (ch
 saat mencari, filter + kata kunci tidak cocok + Reset, tanpa data, grid 2 kolom ↔ 1 kolom).
 
 ### Tes Skenario 4 Kondisi (Minggu 14)
-File: `test/pengujian_skenario_test.dart` — 9 kasus (TC-01 s.d. TC-09): input benar, input salah,
+File: `test/pengujian_skenario_test.dart` — 10 kasus (TC-01 s.d. TC-10): input benar, input salah,
 data kosong, serta koneksi gagal saat memuat (Coba Lagi) dan saat menyimpan.
 
-Total: **82 tes** (`flutter test`), termasuk tes Tahap A1 (satuan resep), A2 (metode bayar), A3 (menu tanpa resep), C (catat pembelian & harga rata-rata), B5 (peran pengguna), Minggu 13 (pencarian & filter), dan Minggu 14 (empat kondisi uji).
+Total: **83 tes** (`flutter test`), termasuk tes Tahap A1 (satuan resep), A2 (metode bayar), A3 (menu tanpa resep), C (catat pembelian & harga rata-rata), B5 (peran pengguna), Minggu 13 (pencarian & filter), dan Minggu 14 (empat kondisi uji).
 
 ## Style Guide
 
