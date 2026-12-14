@@ -8,7 +8,17 @@ class KeadaanKosong extends StatelessWidget {
   final IconData ikon;
   final String pesan;
 
-  const KeadaanKosong({super.key, required this.ikon, required this.pesan});
+  /// Minggu 14: aksi pemulihan opsional, mis. "Coba Lagi" atau "Reset".
+  final String? labelAksi;
+  final VoidCallback? onAksi;
+
+  const KeadaanKosong({
+    super.key,
+    required this.ikon,
+    required this.pesan,
+    this.labelAksi,
+    this.onAksi,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +38,14 @@ class KeadaanKosong extends StatelessWidget {
               ),
               textAlign: TextAlign.center,
             ),
+            if (labelAksi != null && onAksi != null) ...[
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: onAksi,
+                icon: const Icon(Icons.refresh),
+                label: Text(labelAksi!),
+              ),
+            ],
           ],
         ),
       ),

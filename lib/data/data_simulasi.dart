@@ -352,6 +352,10 @@ class Penjualan {
   );
 }
 
+/// Pesan bila server tidak bisa dihubungi (offline / jaringan putus).
+const String pesanTidakTerhubung =
+    'Tidak dapat terhubung ke server. Periksa koneksi internet.';
+
 /// Hasil percobaan menyimpan penjualan.
 class HasilSimpan {
   final bool berhasil;
@@ -821,10 +825,12 @@ String? validasiPembelian({
   required double? jumlahBeli,
   required int? hargaTotal,
 }) {
-  if (jumlahBeli == null || jumlahBeli <= 0)
+  if (jumlahBeli == null || jumlahBeli <= 0) {
     return 'Jumlah beli harus lebih dari 0';
-  if (hargaTotal == null || hargaTotal <= 0)
+  }
+  if (hargaTotal == null || hargaTotal <= 0) {
     return 'Harga total harus lebih dari 0';
+  }
   return null;
 }
 

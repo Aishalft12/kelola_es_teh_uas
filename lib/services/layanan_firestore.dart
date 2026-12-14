@@ -142,8 +142,11 @@ class LayananFirestore implements LayananEsTeh {
 
   @override
   Future<void> isiDataAwalJikaKosong() async {
-    final cekMenu = await _menu.limit(1).get();
-    final cekBahan = await _bahan.limit(1).get();
+    // Minggu 14 (BUG-02): cek ke SERVER, bukan cache lokal. Cache yang
+    // kosong saat offline bisa membuat data awal menimpa stok yang asli.
+    const dariServer = GetOptions(source: Source.server);
+    final cekMenu = await _menu.limit(1).get(dariServer);
+    final cekBahan = await _bahan.limit(1).get(dariServer);
     if (cekMenu.docs.isNotEmpty && cekBahan.docs.isNotEmpty) return;
 
     // WriteBatch: semua dokumen awal ditulis sekaligus dalam satu operasi.
@@ -209,8 +212,9 @@ class LayananFirestore implements LayananEsTeh {
     String metodeBayar = metodeTunai,
   }) async {
     final user = _auth.currentUser;
-    if (user == null)
+    if (user == null) {
       return const HasilSimpan(false, 'Sesi berakhir. Silakan masuk kembali.');
+    }
 
     final idBahan = kebutuhanBahanKeranjang(
       keranjang,
@@ -285,16 +289,18 @@ class LayananFirestore implements LayananEsTeh {
     String? metodeBayar,
   }) async {
     final user = _auth.currentUser;
-    if (user == null)
+    if (user == null) {
       return const HasilSimpan(false, 'Sesi berakhir. Silakan masuk kembali.');
+    }
     final ref = _penjualan.doc(idPenjualan);
 
     try {
       return await _db.runTransaction<HasilSimpan>((tx) async {
         final snap = await tx.get(ref);
         final data = snap.data();
-        if (data == null)
+        if (data == null) {
           return const HasilSimpan(false, 'Penjualan tidak ditemukan.');
+        }
         final lama = Penjualan.fromMap(
           snap.id,
           data,
@@ -355,16 +361,18 @@ class LayananFirestore implements LayananEsTeh {
     required List<Menu> daftarMenu,
   }) async {
     final user = _auth.currentUser;
-    if (user == null)
+    if (user == null) {
       return const HasilSimpan(false, 'Sesi berakhir. Silakan masuk kembali.');
+    }
     final ref = _penjualan.doc(idPenjualan);
 
     try {
       return await _db.runTransaction<HasilSimpan>((tx) async {
         final snap = await tx.get(ref);
         final data = snap.data();
-        if (data == null)
+        if (data == null) {
           return const HasilSimpan(false, 'Penjualan tidak ditemukan.');
+        }
         final lama = Penjualan.fromMap(
           snap.id,
           data,
@@ -410,8 +418,9 @@ class LayananFirestore implements LayananEsTeh {
     required int hargaTotal,
   }) async {
     final user = _auth.currentUser;
-    if (user == null)
+    if (user == null) {
       return const HasilSimpan(false, 'Sesi berakhir. Silakan masuk kembali.');
+    }
     final salah = validasiPembelian(
       jumlahBeli: jumlahBeli,
       hargaTotal: hargaTotal,
@@ -424,8 +433,9 @@ class LayananFirestore implements LayananEsTeh {
       return await _db.runTransaction<HasilSimpan>((tx) async {
         final snap = await tx.get(refBahan);
         final data = snap.data();
-        if (data == null)
+        if (data == null) {
           return const HasilSimpan(false, 'Bahan tidak ditemukan.');
+        }
         final bahan = Bahan.fromMap(snap.id, data);
         final h = hitungPembelian(
           bahan: bahan,
@@ -473,7 +483,7 @@ String pesanGagalFirestore(String kode) {
     case 'not-found':
       return 'Data tidak ditemukan, mungkin sudah dihapus.';
     case 'unavailable':
-      return 'Tidak dapat terhubung ke server. Periksa koneksi internet.';
+      return pesanTidakTerhubung;
     default:
       return 'Gagal menyimpan ($kode). Silakan coba lagi.';
   }

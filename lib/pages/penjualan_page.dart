@@ -140,6 +140,15 @@ class _PenjualanPageState extends State<PenjualanPage> {
     if (hasil.berhasil) widget.onPenjualanTersimpan?.call();
   }
 
+  /// Minggu 14: buka langganan stream baru setelah gagal (tombol Coba Lagi).
+  void _cobaLagi() {
+    final layanan = LayananScope.of(context);
+    setState(() {
+      _streamMenu = layanan.streamMenu();
+      _streamBahan = layanan.streamBahan();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -160,8 +169,9 @@ class _PenjualanPageState extends State<PenjualanPage> {
                     (snapBahan.connectionState == ConnectionState.waiting &&
                         !snapBahan.hasData);
                 if (menunggu) return const MemuatData();
-                if (snapMenu.hasError || snapBahan.hasError)
-                  return const GagalMemuat();
+                if (snapMenu.hasError || snapBahan.hasError) {
+                  return GagalMemuat(onCobaLagi: _cobaLagi);
+                }
                 final daftarMenu = snapMenu.data ?? const <Menu>[];
                 final daftarBahan = snapBahan.data ?? const <Bahan>[];
                 return _isi(daftarMenu, daftarBahan);

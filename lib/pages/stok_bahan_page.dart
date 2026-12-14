@@ -52,6 +52,11 @@ class _StokBahanPageState extends State<StokBahanPage> {
     });
   }
 
+  /// Minggu 14: buka langganan stream baru setelah gagal (tombol Coba Lagi).
+  void _cobaLagi() {
+    setState(() => _streamBahan = LayananScope.of(context).streamBahan());
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -70,7 +75,9 @@ class _StokBahanPageState extends State<StokBahanPage> {
                     !snapshot.hasData) {
                   return const MemuatData();
                 }
-                if (snapshot.hasError) return const GagalMemuat();
+                if (snapshot.hasError) {
+                  return GagalMemuat(onCobaLagi: _cobaLagi);
+                }
                 final semua = snapshot.data ?? const <Bahan>[];
 
                 // Belum ada data sama sekali: tidak perlu kotak cari/filter
@@ -105,6 +112,9 @@ class _StokBahanPageState extends State<StokBahanPage> {
                                   )
                                   ? 'Tidak ada bahan yang cocok.\nUbah kata kunci atau filter.'
                                   : 'Belum ada bahan.',
+                              // Minggu 14: pemulihan langsung dari pesan kosong
+                              labelAksi: 'Reset Filter',
+                              onAksi: _hapusFilter,
                             )
                           : _daftar(hasil),
                     ),

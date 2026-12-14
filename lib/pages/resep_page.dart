@@ -82,8 +82,21 @@ class _ResepPageState extends State<ResepPage> {
                         final daftarBahan = snapshot.data ?? const <Bahan>[];
                         return ListView.builder(
                           padding: const EdgeInsets.all(16),
-                          itemCount: resepMenu.length,
-                          itemBuilder: (context, i) {
+                          // Minggu 14 (BUG-03): beri tahu bila satuan gagal dimuat
+                          itemCount:
+                              resepMenu.length + (snapshot.hasError ? 1 : 0),
+                          itemBuilder: (context, iTampil) {
+                            if (snapshot.hasError && iTampil == 0) {
+                              return const Padding(
+                                key: Key('peringatan-satuan'),
+                                padding: EdgeInsets.only(bottom: 8),
+                                child: Text(
+                                  'Satuan bahan gagal dimuat — periksa koneksi internet.',
+                                  style: TextStyle(color: AppColors.error),
+                                ),
+                              );
+                            }
+                            final i = snapshot.hasError ? iTampil - 1 : iTampil;
                             final resep = resepMenu[i];
                             return Card(
                               child: ListTile(

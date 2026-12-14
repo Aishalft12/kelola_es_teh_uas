@@ -88,6 +88,13 @@ class _LaporanPageState extends State<LaporanPage> {
       '${t.day}/${t.month}/${t.year} • '
       '${t.hour.toString().padLeft(2, '0')}.${t.minute.toString().padLeft(2, '0')}';
 
+  /// Minggu 14: buka langganan stream baru setelah gagal (tombol Coba Lagi).
+  void _cobaLagi() {
+    setState(
+      () => _streamPenjualan = LayananScope.of(context).streamPenjualanSaya(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -102,7 +109,7 @@ class _LaporanPageState extends State<LaporanPage> {
               !snapshot.hasData) {
             return const MemuatData();
           }
-          if (snapshot.hasError) return const GagalMemuat();
+          if (snapshot.hasError) return GagalMemuat(onCobaLagi: _cobaLagi);
           return _isi(snapshot.data ?? const <Penjualan>[]);
         },
       ),

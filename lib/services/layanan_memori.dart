@@ -10,6 +10,12 @@ class LayananMemori implements LayananEsTeh {
   /// isolasi data antar-akun.
   String uidAktif;
 
+  /// Minggu 14 — simulasi koneksi gagal untuk pengujian:
+  /// gagalMuat  : stream langsung mengirim error (seperti offline / ditolak)
+  /// gagalTulis : simpan/ubah/hapus/tambah ditolak dengan pesan tidak terhubung
+  bool gagalMuat;
+  bool gagalTulis;
+
   final Map<String, Pengguna> _pengguna = {};
   final List<Menu> _menu;
   final List<Bahan> _bahan;
@@ -20,6 +26,8 @@ class LayananMemori implements LayananEsTeh {
 
   LayananMemori({
     this.uidAktif = 'uji-1',
+    this.gagalMuat = false,
+    this.gagalTulis = false,
     List<Menu> menu = menuAwal,
     List<Bahan> bahan = bahanAwal,
   }) : _menu = List.of(menu),
@@ -33,8 +41,17 @@ class LayananMemori implements LayananEsTeh {
 
   void _beriTahu() => _berubah.add(null);
 
+  /// Ubah simulasi gagal di tengah tes (mis. "koneksi pulih").
+  void aturSimulasiGagal({bool? gagalMuat, bool? gagalTulis}) {
+    if (gagalMuat != null) this.gagalMuat = gagalMuat;
+    if (gagalTulis != null) this.gagalTulis = gagalTulis;
+  }
+
+  static const _gagalTulis = HasilSimpan(false, pesanTidakTerhubung);
+
   /// Stream yang langsung memberi nilai saat ini, lalu nilai baru tiap ada perubahan.
   Stream<T> _pantau<T>(T Function() ambil) async* {
+    if (gagalMuat) throw StateError(pesanTidakTerhubung);
     yield ambil();
     await for (final _ in _berubah.stream) {
       yield ambil();
@@ -89,6 +106,7 @@ class LayananMemori implements LayananEsTeh {
     required int harga,
     required bool ketersediaan,
   }) async {
+    if (gagalTulis) throw StateError(pesanTidakTerhubung);
     final pesan = validasiNamaMenu(nama, _menu);
     if (pesan != null) throw NamaMenuDuplikatException(pesan);
     _menu.insert(
@@ -112,6 +130,7 @@ class LayananMemori implements LayananEsTeh {
     required List<Menu> daftarMenu,
     String metodeBayar = metodeTunai,
   }) async {
+    if (gagalTulis) return _gagalTulis;
     final hasil = susunPenjualan(
       keranjang: keranjang,
       gula: gula,
@@ -158,6 +177,7 @@ class LayananMemori implements LayananEsTeh {
     required List<Menu> daftarMenu,
     String? metodeBayar,
   }) async {
+    if (gagalTulis) return _gagalTulis;
     final i = _penjualan.indexWhere((p) => p.id == idPenjualan);
     if (i < 0) return const HasilSimpan(false, 'Penjualan tidak ditemukan.');
     final lama = _penjualan[i];
@@ -193,6 +213,7 @@ class LayananMemori implements LayananEsTeh {
     required String idPenjualan,
     required List<Menu> daftarMenu,
   }) async {
+    if (gagalTulis) return _gagalTulis;
     final i = _penjualan.indexWhere((p) => p.id == idPenjualan);
     if (i < 0) return const HasilSimpan(false, 'Penjualan tidak ditemukan.');
     final lama = _penjualan[i];
@@ -218,6 +239,7 @@ class LayananMemori implements LayananEsTeh {
     required double jumlahBeli,
     required int hargaTotal,
   }) async {
+    if (gagalTulis) return _gagalTulis;
     final salah = validasiPembelian(
       jumlahBeli: jumlahBeli,
       hargaTotal: hargaTotal,

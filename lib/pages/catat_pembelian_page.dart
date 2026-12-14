@@ -81,6 +81,11 @@ class _CatatPembelianPageState extends State<CatatPembelianPage> {
     }
   }
 
+  /// Minggu 14: buka langganan stream baru setelah gagal (tombol Coba Lagi).
+  void _cobaLagi() {
+    setState(() => _streamBahan = LayananScope.of(context).streamBahan());
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -91,7 +96,7 @@ class _CatatPembelianPageState extends State<CatatPembelianPage> {
           builder: (context, snapshot) {
             if (!snapshot.hasData) {
               return snapshot.hasError
-                  ? const GagalMemuat()
+                  ? GagalMemuat(onCobaLagi: _cobaLagi)
                   : const MemuatData();
             }
             final daftarBahan = snapshot.data!;

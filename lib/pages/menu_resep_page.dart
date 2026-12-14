@@ -49,6 +49,15 @@ class _MenuResepPageState extends State<MenuResepPage> {
     );
   }
 
+  /// Minggu 14: buka langganan stream baru setelah gagal (tombol Coba Lagi).
+  void _cobaLagi() {
+    final layanan = LayananScope.of(context);
+    setState(() {
+      _streamMenu = layanan.streamMenu();
+      _streamPengguna = layanan.streamPenggunaSaya();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -103,7 +112,9 @@ class _MenuResepPageState extends State<MenuResepPage> {
                     !snapshot.hasData) {
                   return const MemuatData();
                 }
-                if (snapshot.hasError) return const GagalMemuat();
+                if (snapshot.hasError) {
+                  return GagalMemuat(onCobaLagi: _cobaLagi);
+                }
 
                 final daftarMenu = snapshot.data ?? const <Menu>[];
                 _menuTerakhir = daftarMenu;
