@@ -58,14 +58,28 @@ class _CatatPembelianPageState extends State<CatatPembelianPage> {
     return _perKemasan ? isian * bahan.isiKemasan : isian;
   }
 
+  // Minggu 14 (BUG-07): id tetap untuk isian yang sama supaya simpan ulang
+  // setelah koneksi putus tidak menambah stok dua kali.
+  String? _idPercobaan;
+  String? _isiPercobaan;
+
   Future<void> _simpan(Bahan bahan) async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _sedangMenyimpan = true);
 
+    final jumlah = _jumlahDasar(bahan)!;
+    final harga = _bacaHarga()!;
+    final isi = '${bahan.id}|$jumlah|$harga';
+    if (isi != _isiPercobaan || _idPercobaan == null) {
+      _isiPercobaan = isi;
+      _idPercobaan = buatIdAcak();
+    }
+
     final hasil = await LayananScope.of(context).catatPembelian(
       idBahan: bahan.id,
-      jumlahBeli: _jumlahDasar(bahan)!,
-      hargaTotal: _bacaHarga()!,
+      jumlahBeli: jumlah,
+      hargaTotal: harga,
+      idPembelian: _idPercobaan,
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -210,6 +212,7 @@ class LayananFirestore implements LayananEsTeh {
     required Map<String, String> gula,
     required List<Menu> daftarMenu,
     String metodeBayar = metodeTunai,
+    String? idPenjualan,
   }) async {
     final user = _auth.currentUser;
     if (user == null) {
@@ -220,41 +223,54 @@ class LayananFirestore implements LayananEsTeh {
       keranjang,
       daftarMenu,
     ).keys.toList();
-    final ref = _penjualan.doc();
+    // Minggu 14 (BUG-07): id dari halaman dipakai ulang saat simpan diulang
+    final ref = _penjualan.doc(idPenjualan);
 
     try {
-      return await _db.runTransaction<HasilSimpan>((tx) async {
-        final bahanTerbaru = <Bahan>[];
-        for (final id in idBahan) {
-          final snap = await tx.get(_bahan.doc(id));
-          final data = snap.data();
-          if (data != null) bahanTerbaru.add(Bahan.fromMap(snap.id, data));
-        }
+      return await _db
+          .runTransaction<HasilSimpan>((tx) async {
+            // Sudah tersimpan oleh percobaan sebelumnya (mis. koneksi sempat putus)
+            final sudahAda = await tx.get(ref);
+            if (sudahAda.exists) {
+              return const HasilSimpan(
+                true,
+                'Penjualan sudah tersimpan sebelumnya.',
+              );
+            }
+            final bahanTerbaru = <Bahan>[];
+            for (final id in idBahan) {
+              final snap = await tx.get(_bahan.doc(id));
+              final data = snap.data();
+              if (data != null) bahanTerbaru.add(Bahan.fromMap(snap.id, data));
+            }
 
-        final hasil = susunPenjualan(
-          keranjang: keranjang,
-          gula: gula,
-          daftarMenu: daftarMenu,
-          daftarBahan: bahanTerbaru,
-          idPengguna: user.uid,
-          metodeBayar: metodeBayar,
-        );
-        final rencana = hasil.rencana;
-        if (rencana == null) return HasilSimpan(false, hasil.pesanGagal!);
+            final hasil = susunPenjualan(
+              keranjang: keranjang,
+              gula: gula,
+              daftarMenu: daftarMenu,
+              daftarBahan: bahanTerbaru,
+              idPengguna: user.uid,
+              metodeBayar: metodeBayar,
+            );
+            final rencana = hasil.rencana;
+            if (rencana == null) return HasilSimpan(false, hasil.pesanGagal!);
 
-        rencana.stokBaru.forEach((id, stok) {
-          tx.update(_bahan.doc(id), {'stok': stok});
-        });
-        tx.set(ref, {
-          ...rencana.penjualan.toMap(),
-          'id_penjualan': ref.id,
-          'tanggal': FieldValue.serverTimestamp(),
-        });
-        return HasilSimpan(
-          true,
-          'Penjualan tersimpan — Total ${formatRupiah(rencana.penjualan.total)}',
-        );
-      });
+            rencana.stokBaru.forEach((id, stok) {
+              tx.update(_bahan.doc(id), {'stok': stok});
+            });
+            tx.set(ref, {
+              ...rencana.penjualan.toMap(),
+              'id_penjualan': ref.id,
+              'tanggal': FieldValue.serverTimestamp(),
+            });
+            return HasilSimpan(
+              true,
+              'Penjualan tersimpan — Total ${formatRupiah(rencana.penjualan.total)}',
+            );
+          })
+          .timeout(batasWaktuServer);
+    } on TimeoutException {
+      return const HasilSimpan(false, pesanBatasWaktu);
     } on FirebaseException catch (e) {
       return HasilSimpan(false, pesanGagalFirestore(e.code));
     }
@@ -295,59 +311,63 @@ class LayananFirestore implements LayananEsTeh {
     final ref = _penjualan.doc(idPenjualan);
 
     try {
-      return await _db.runTransaction<HasilSimpan>((tx) async {
-        final snap = await tx.get(ref);
-        final data = snap.data();
-        if (data == null) {
-          return const HasilSimpan(false, 'Penjualan tidak ditemukan.');
-        }
-        final lama = Penjualan.fromMap(
-          snap.id,
-          data,
-          tanggal: _waktu(data['tanggal']),
-        );
+      return await _db
+          .runTransaction<HasilSimpan>((tx) async {
+            final snap = await tx.get(ref);
+            final data = snap.data();
+            if (data == null) {
+              return const HasilSimpan(false, 'Penjualan tidak ditemukan.');
+            }
+            final lama = Penjualan.fromMap(
+              snap.id,
+              data,
+              tanggal: _waktu(data['tanggal']),
+            );
 
-        final alasan = alasanTidakBoleh(
-          penjualan: lama,
-          uidAktif: user.uid,
-          aksi: 'diubah',
-        );
-        if (alasan != null) return HasilSimpan(false, alasan);
+            final alasan = alasanTidakBoleh(
+              penjualan: lama,
+              uidAktif: user.uid,
+              aksi: 'diubah',
+            );
+            if (alasan != null) return HasilSimpan(false, alasan);
 
-        final idBahan = {
-          ...kebutuhanBahanKeranjang(lama.keranjang, daftarMenu).keys,
-          ...kebutuhanBahanKeranjang(keranjang, daftarMenu).keys,
-        };
-        final bahanTerbaru = await _bacaBahan(tx, idBahan);
+            final idBahan = {
+              ...kebutuhanBahanKeranjang(lama.keranjang, daftarMenu).keys,
+              ...kebutuhanBahanKeranjang(keranjang, daftarMenu).keys,
+            };
+            final bahanTerbaru = await _bacaBahan(tx, idBahan);
 
-        final hasil = susunUbahPenjualan(
-          lama: lama,
-          keranjang: keranjang,
-          gula: gula,
-          daftarMenu: daftarMenu,
-          daftarBahan: bahanTerbaru,
-          metodeBayar: metodeBayar,
-        );
-        final rencana = hasil.rencana;
-        if (rencana == null) return HasilSimpan(false, hasil.pesanGagal!);
+            final hasil = susunUbahPenjualan(
+              lama: lama,
+              keranjang: keranjang,
+              gula: gula,
+              daftarMenu: daftarMenu,
+              daftarBahan: bahanTerbaru,
+              metodeBayar: metodeBayar,
+            );
+            final rencana = hasil.rencana;
+            if (rencana == null) return HasilSimpan(false, hasil.pesanGagal!);
 
-        rencana.stokBaru.forEach((id, stok) {
-          tx.update(_bahan.doc(id), {'stok': stok});
-        });
-        final baru = rencana.penjualan;
-        tx.update(ref, {
-          'items': baru.items.map((i) => i.toMap()).toList(),
-          'total': baru.total,
-          'biaya_bahan': baru.totalBiayaBahan,
-          'laba_kotor': baru.labaKotor,
-          'metode_bayar': baru.metodeBayar,
-          'diubah_pada': FieldValue.serverTimestamp(),
-        });
-        return HasilSimpan(
-          true,
-          'Perubahan tersimpan — Total ${formatRupiah(baru.total)}',
-        );
-      });
+            rencana.stokBaru.forEach((id, stok) {
+              tx.update(_bahan.doc(id), {'stok': stok});
+            });
+            final baru = rencana.penjualan;
+            tx.update(ref, {
+              'items': baru.items.map((i) => i.toMap()).toList(),
+              'total': baru.total,
+              'biaya_bahan': baru.totalBiayaBahan,
+              'laba_kotor': baru.labaKotor,
+              'metode_bayar': baru.metodeBayar,
+              'diubah_pada': FieldValue.serverTimestamp(),
+            });
+            return HasilSimpan(
+              true,
+              'Perubahan tersimpan — Total ${formatRupiah(baru.total)}',
+            );
+          })
+          .timeout(batasWaktuServer);
+    } on TimeoutException {
+      return const HasilSimpan(false, pesanBatasWaktu);
     } on FirebaseException catch (e) {
       return HasilSimpan(false, pesanGagalFirestore(e.code));
     }
@@ -367,40 +387,47 @@ class LayananFirestore implements LayananEsTeh {
     final ref = _penjualan.doc(idPenjualan);
 
     try {
-      return await _db.runTransaction<HasilSimpan>((tx) async {
-        final snap = await tx.get(ref);
-        final data = snap.data();
-        if (data == null) {
-          return const HasilSimpan(false, 'Penjualan tidak ditemukan.');
-        }
-        final lama = Penjualan.fromMap(
-          snap.id,
-          data,
-          tanggal: _waktu(data['tanggal']),
-        );
+      return await _db
+          .runTransaction<HasilSimpan>((tx) async {
+            final snap = await tx.get(ref);
+            final data = snap.data();
+            if (data == null) {
+              return const HasilSimpan(false, 'Penjualan tidak ditemukan.');
+            }
+            final lama = Penjualan.fromMap(
+              snap.id,
+              data,
+              tanggal: _waktu(data['tanggal']),
+            );
 
-        final alasan = alasanTidakBoleh(
-          penjualan: lama,
-          uidAktif: user.uid,
-          aksi: 'dihapus',
-        );
-        if (alasan != null) return HasilSimpan(false, alasan);
+            final alasan = alasanTidakBoleh(
+              penjualan: lama,
+              uidAktif: user.uid,
+              aksi: 'dihapus',
+            );
+            if (alasan != null) return HasilSimpan(false, alasan);
 
-        final idBahan = kebutuhanBahanKeranjang(
-          lama.keranjang,
-          daftarMenu,
-        ).keys;
-        final bahanTerbaru = await _bacaBahan(tx, idBahan);
+            final idBahan = kebutuhanBahanKeranjang(
+              lama.keranjang,
+              daftarMenu,
+            ).keys;
+            final bahanTerbaru = await _bacaBahan(tx, idBahan);
 
-        stokSetelahBatal(lama, daftarMenu, bahanTerbaru).forEach((id, stok) {
-          tx.update(_bahan.doc(id), {'stok': stok});
-        });
-        tx.delete(ref);
-        return const HasilSimpan(
-          true,
-          'Penjualan dihapus — stok bahan dikembalikan',
-        );
-      });
+            stokSetelahBatal(lama, daftarMenu, bahanTerbaru).forEach((
+              id,
+              stok,
+            ) {
+              tx.update(_bahan.doc(id), {'stok': stok});
+            });
+            tx.delete(ref);
+            return const HasilSimpan(
+              true,
+              'Penjualan dihapus — stok bahan dikembalikan',
+            );
+          })
+          .timeout(batasWaktuServer);
+    } on TimeoutException {
+      return const HasilSimpan(false, pesanBatasWaktu);
     } on FirebaseException catch (e) {
       return HasilSimpan(false, pesanGagalFirestore(e.code));
     }
@@ -416,6 +443,7 @@ class LayananFirestore implements LayananEsTeh {
     required String idBahan,
     required double jumlahBeli,
     required int hargaTotal,
+    String? idPembelian,
   }) async {
     final user = _auth.currentUser;
     if (user == null) {
@@ -428,47 +456,58 @@ class LayananFirestore implements LayananEsTeh {
     if (salah != null) return HasilSimpan(false, salah);
 
     final refBahan = _bahan.doc(idBahan);
-    final refPembelian = _db.collection('pembelian').doc();
+    final refPembelian = _db.collection('pembelian').doc(idPembelian);
     try {
-      return await _db.runTransaction<HasilSimpan>((tx) async {
-        final snap = await tx.get(refBahan);
-        final data = snap.data();
-        if (data == null) {
-          return const HasilSimpan(false, 'Bahan tidak ditemukan.');
-        }
-        final bahan = Bahan.fromMap(snap.id, data);
-        final h = hitungPembelian(
-          bahan: bahan,
-          jumlahBeli: jumlahBeli,
-          hargaTotal: hargaTotal,
-        );
+      return await _db
+          .runTransaction<HasilSimpan>((tx) async {
+            final sudahAda = await tx.get(refPembelian);
+            if (sudahAda.exists) {
+              return const HasilSimpan(
+                true,
+                'Pembelian sudah tersimpan sebelumnya.',
+              );
+            }
+            final snap = await tx.get(refBahan);
+            final data = snap.data();
+            if (data == null) {
+              return const HasilSimpan(false, 'Bahan tidak ditemukan.');
+            }
+            final bahan = Bahan.fromMap(snap.id, data);
+            final h = hitungPembelian(
+              bahan: bahan,
+              jumlahBeli: jumlahBeli,
+              hargaTotal: hargaTotal,
+            );
 
-        tx.update(refBahan, {
-          'stok': h.stokBaru,
-          'harga_rata': h.hargaRataBaru,
-        });
-        tx.set(refPembelian, {
-          ...Pembelian(
-            id: refPembelian.id,
-            idPengguna: user.uid,
-            idBahan: bahan.id,
-            namaBahan: bahan.nama,
-            satuan: bahan.satuan,
-            jumlah: jumlahBeli,
-            hargaTotal: hargaTotal,
-            stokLama: h.stokLama,
-            stokBaru: h.stokBaru,
-            hargaRataLama: h.hargaRataLama,
-            hargaRataBaru: h.hargaRataBaru,
-            tanggal: DateTime.now(),
-          ).toMap(),
-          'tanggal': FieldValue.serverTimestamp(),
-        });
-        return HasilSimpan(
-          true,
-          'Pembelian tersimpan — stok ${bahan.nama} ${formatJumlah(h.stokBaru)} ${bahan.satuan}',
-        );
-      });
+            tx.update(refBahan, {
+              'stok': h.stokBaru,
+              'harga_rata': h.hargaRataBaru,
+            });
+            tx.set(refPembelian, {
+              ...Pembelian(
+                id: refPembelian.id,
+                idPengguna: user.uid,
+                idBahan: bahan.id,
+                namaBahan: bahan.nama,
+                satuan: bahan.satuan,
+                jumlah: jumlahBeli,
+                hargaTotal: hargaTotal,
+                stokLama: h.stokLama,
+                stokBaru: h.stokBaru,
+                hargaRataLama: h.hargaRataLama,
+                hargaRataBaru: h.hargaRataBaru,
+                tanggal: DateTime.now(),
+              ).toMap(),
+              'tanggal': FieldValue.serverTimestamp(),
+            });
+            return HasilSimpan(
+              true,
+              'Pembelian tersimpan — stok ${bahan.nama} ${formatJumlah(h.stokBaru)} ${bahan.satuan}',
+            );
+          })
+          .timeout(batasWaktuServer);
+    } on TimeoutException {
+      return const HasilSimpan(false, pesanBatasWaktu);
     } on FirebaseException catch (e) {
       return HasilSimpan(false, pesanGagalFirestore(e.code));
     }

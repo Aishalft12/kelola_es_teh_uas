@@ -8,6 +8,8 @@
 ///   B3 validasi kecukupan stok.
 library;
 
+import 'dart:math';
+
 // ===== Bantu konversi angka dari Firestore =====
 // Firestore bisa mengembalikan int atau double untuk field angka.
 double _keDouble(Object? v) => (v as num?)?.toDouble() ?? 0;
@@ -350,6 +352,23 @@ class Penjualan {
         .map((i) => PenjualanItem.fromMap(Map<String, dynamic>.from(i as Map)))
         .toList(),
   );
+}
+
+/// Minggu 14 (BUG-07): batas waktu menunggu server sebelum menyerah.
+const Duration batasWaktuServer = Duration(seconds: 15);
+
+/// Pesan saat batas waktu habis. Simpan ulang aman karena memakai id yang sama.
+const String pesanBatasWaktu =
+    'Koneksi terputus atau terlalu lambat. Periksa internet lalu tekan Simpan lagi '
+    '— data tidak akan tercatat dua kali.';
+
+/// Id acak 20 karakter (seperti auto-ID Firestore) untuk satu percobaan simpan.
+/// Dipakai ulang saat simpan diulang, sehingga simpan bersifat idempoten.
+String buatIdAcak() {
+  const huruf =
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  final acak = Random.secure();
+  return List.generate(20, (_) => huruf[acak.nextInt(huruf.length)]).join();
 }
 
 /// Pesan bila server tidak bisa dihubungi (offline / jaringan putus).

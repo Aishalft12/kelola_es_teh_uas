@@ -88,6 +88,21 @@ class _PenjualanPageState extends State<PenjualanPage> {
     return biaya;
   }
 
+  // Minggu 14 (BUG-07): id tetap untuk isi keranjang yang sama. Bila simpan
+  // diulang setelah koneksi putus, server mengenali penjualan yang sudah
+  // tercatat sehingga tidak tergandakan. Isi berubah → id baru.
+  String? _idPercobaan;
+  String? _isiPercobaan;
+
+  String _idUntukIsiSekarang() {
+    final isi = '$_jumlahDipilih|$_gulaDipilih|$_metodeBayar';
+    if (isi != _isiPercobaan || _idPercobaan == null) {
+      _isiPercobaan = isi;
+      _idPercobaan = buatIdAcak();
+    }
+    return _idPercobaan!;
+  }
+
   Future<void> _simpanPenjualan(List<Menu> daftarMenu) async {
     setState(() => _sedangMenyimpan = true);
     final layanan = LayananScope.of(context);
@@ -110,6 +125,7 @@ class _PenjualanPageState extends State<PenjualanPage> {
         gula: Map.of(_gulaDipilih),
         daftarMenu: daftarMenu,
         metodeBayar: _metodeBayar,
+        idPenjualan: _idUntukIsiSekarang(),
       );
     }
     if (!mounted) return;
@@ -130,6 +146,7 @@ class _PenjualanPageState extends State<PenjualanPage> {
       _sedangMenyimpan = false;
       // Bila ditolak, keranjang dibiarkan supaya jumlahnya bisa diperbaiki.
       if (hasil.berhasil) {
+        _idPercobaan = null; // transaksi berikutnya memakai id baru
         _jumlahDipilih.clear();
         _gulaDipilih.clear();
         _metodeBayar = metodeTunai;

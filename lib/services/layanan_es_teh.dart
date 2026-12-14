@@ -49,6 +49,8 @@ abstract class LayananEsTeh {
     required Map<String, String> gula,
     required List<Menu> daftarMenu,
     String metodeBayar = metodeTunai,
+    // Minggu 14: id tetap per percobaan → simpan ulang tidak menggandakan
+    String? idPenjualan,
   });
 
   /// Minggu 11 — ubah penjualan milik sendiri yang masih Tercatat.
@@ -77,6 +79,7 @@ abstract class LayananEsTeh {
     required String idBahan,
     required double jumlahBeli,
     required int hargaTotal,
+    String? idPembelian,
   });
 }
 

@@ -16,6 +16,13 @@ class LayananMemori implements LayananEsTeh {
   bool gagalMuat;
   bool gagalTulis;
 
+  /// Simulasi "data sudah sampai server, tetapi balasannya hilang":
+  /// data tersimpan, namun pemanggil menerima pesan batas waktu.
+  bool balasanHilang;
+
+  /// id percobaan simpan yang sudah tercatat (meniru dokumen ber-id tetap).
+  final Set<String> _idTercatat = {};
+
   final Map<String, Pengguna> _pengguna = {};
   final List<Menu> _menu;
   final List<Bahan> _bahan;
@@ -28,6 +35,7 @@ class LayananMemori implements LayananEsTeh {
     this.uidAktif = 'uji-1',
     this.gagalMuat = false,
     this.gagalTulis = false,
+    this.balasanHilang = false,
     List<Menu> menu = menuAwal,
     List<Bahan> bahan = bahanAwal,
   }) : _menu = List.of(menu),
@@ -42,9 +50,14 @@ class LayananMemori implements LayananEsTeh {
   void _beriTahu() => _berubah.add(null);
 
   /// Ubah simulasi gagal di tengah tes (mis. "koneksi pulih").
-  void aturSimulasiGagal({bool? gagalMuat, bool? gagalTulis}) {
+  void aturSimulasiGagal({
+    bool? gagalMuat,
+    bool? gagalTulis,
+    bool? balasanHilang,
+  }) {
     if (gagalMuat != null) this.gagalMuat = gagalMuat;
     if (gagalTulis != null) this.gagalTulis = gagalTulis;
+    if (balasanHilang != null) this.balasanHilang = balasanHilang;
   }
 
   static const _gagalTulis = HasilSimpan(false, pesanTidakTerhubung);
@@ -129,8 +142,12 @@ class LayananMemori implements LayananEsTeh {
     required Map<String, String> gula,
     required List<Menu> daftarMenu,
     String metodeBayar = metodeTunai,
+    String? idPenjualan,
   }) async {
     if (gagalTulis) return _gagalTulis;
+    if (idPenjualan != null && _idTercatat.contains(idPenjualan)) {
+      return const HasilSimpan(true, 'Penjualan sudah tersimpan sebelumnya.');
+    }
     final hasil = susunPenjualan(
       keranjang: keranjang,
       gula: gula,
@@ -147,7 +164,9 @@ class LayananMemori implements LayananEsTeh {
       if (baru != null) _bahan[i] = _bahan[i].denganStok(baru);
     }
     _penjualan.add(rencana.penjualan.salin(id: 'jual-${++_nomor}'));
+    if (idPenjualan != null) _idTercatat.add(idPenjualan);
     _beriTahu();
+    if (balasanHilang) return const HasilSimpan(false, pesanBatasWaktu);
     return HasilSimpan(
       true,
       'Penjualan tersimpan — Total ${formatRupiah(rencana.penjualan.total)}',
@@ -238,8 +257,12 @@ class LayananMemori implements LayananEsTeh {
     required String idBahan,
     required double jumlahBeli,
     required int hargaTotal,
+    String? idPembelian,
   }) async {
     if (gagalTulis) return _gagalTulis;
+    if (idPembelian != null && _idTercatat.contains(idPembelian)) {
+      return const HasilSimpan(true, 'Pembelian sudah tersimpan sebelumnya.');
+    }
     final salah = validasiPembelian(
       jumlahBeli: jumlahBeli,
       hargaTotal: hargaTotal,
@@ -271,7 +294,9 @@ class LayananMemori implements LayananEsTeh {
         tanggal: DateTime.now(),
       ),
     );
+    if (idPembelian != null) _idTercatat.add(idPembelian);
     _beriTahu();
+    if (balasanHilang) return const HasilSimpan(false, pesanBatasWaktu);
     return HasilSimpan(
       true,
       'Pembelian tersimpan — stok ${bahan.nama} ${formatJumlah(h.stokBaru)} ${bahan.satuan}',

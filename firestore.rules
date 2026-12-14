@@ -50,7 +50,9 @@ service cloud.firestore {
     match /penjualan/{idPenjualan} {
       allow create: if pemilik(request.resource.data)
                     && request.resource.data.status == 'Tercatat';
-      allow read: if pemilik(resource.data);
+      // Minggu 14: membaca dokumen yang BELUM ada diizinkan (resource == null),
+      // dipakai untuk mengecek "sudah tersimpan?" sebelum simpan ulang.
+      allow read: if sudahMasuk() && (resource == null || pemilik(resource.data));
       allow update: if pemilik(resource.data)
                     && masihTercatat(resource.data)
                     && request.resource.data.id_pengguna == resource.data.id_pengguna
