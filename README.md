@@ -505,6 +505,48 @@ Diambil dari versi online **https://es-teh-23010550012.web.app**.
 |---|---|
 | ![Cari gula](screenshots/m13-cari-gula.png) | ![Tidak cocok](screenshots/m13-tidak-cocok.png) |
 
+## Pengujian & Bug Log (Minggu 14)
+
+Pengujian tidak hanya jalur sukses, tetapi **empat kondisi**: input benar, input salah,
+data kosong, dan koneksi gagal. Koneksi gagal diuji dua cara:
+
+- **Manual** di Chrome: DevTools (Ctrl+Shift+I) → tab **Network** → **Offline**.
+- **Otomatis** di `flutter test`: `LayananMemori(gagalMuat: true / gagalTulis: true)` dan
+  `aturSimulasiGagal(...)` untuk mensimulasikan koneksi putus lalu pulih, sehingga hasilnya pasti.
+
+### Tabel Test Case
+
+| ID | Kondisi | Skenario | Hasil yang diharapkan | Hasil nyata |
+|---|---|---|---|---|
+| TC-01 | Input benar | Jual 1 Es Teh Manis | Tersimpan, pindah ke Laporan, stok teh −5 g, gula −15 g, gelas −1 | U14_1 |
+| TC-02 | Input salah | Simpan Penjualan tanpa memilih menu | Ditolak: "Lengkapi data — pilih minimal 1 menu", tetap di Penjualan | U14_2 |
+| TC-03 | Input salah | Catat Pembelian dengan jumlah 0 dan harga kosong | Pesan merah di kedua kolom, stok tidak berubah | U14_3 |
+| TC-04 | Data kosong | Akun tanpa penjualan membuka Laporan | "Belum ada penjualan pada periode ini." | U14_4 |
+| TC-05 | Koneksi gagal | Stok gagal dimuat | "Data gagal dimuat…" + tombol **Coba Lagi** yang memulihkan | U14_5 |
+| TC-06 | Koneksi gagal | Menu, Penjualan, Laporan gagal dimuat | Setiap layar punya **Coba Lagi** | U14_6 |
+| TC-07 | Koneksi gagal | Offline saat **Simpan Penjualan** | Pesan galat, keranjang tidak hilang, tombol aktif lagi, tidak pindah tab | U14_7 |
+| TC-08 | Koneksi gagal | Offline saat **Simpan Pembelian** | Pesan galat, tetap di form, stok tidak berubah | U14_8 |
+| TC-09 | Koneksi gagal | Halaman Resep saat data bahan gagal dimuat | Takaran tetap tampil + peringatan satuan gagal dimuat | U14_9 |
+
+TC-01 s.d. TC-09 juga diuji otomatis di `test/pengujian_skenario_test.dart`.
+
+### Bug Log
+
+| ID | Prioritas | Berkas | Masalah | Perbaikan | Status |
+|---|---|---|---|---|---|
+| BUG-01 | P1 · Tinggi | `keadaan_stream.dart` + 5 halaman | Layar "Data gagal dimuat" tidak punya tombol pemulihan; pengguna harus memuat ulang browser | `GagalMemuat(onCobaLagi:)` membuka langganan stream baru (Menu, Penjualan, Stok, Laporan, Catat Pembelian) | Selesai (TC-05, TC-06) |
+| BUG-02 | P1 · Tinggi | `layanan_firestore.dart` | Pengecekan data awal bisa membaca **cache lokal** yang kosong saat offline, sehingga data contoh berisiko menimpa stok asli (ditemukan lewat audit kode) | Cek memakai `GetOptions(source: Source.server)` | Selesai |
+| BUG-03 | P2 · Sedang | `resep_page.dart` | Bila data bahan gagal dimuat, satuan hilang tanpa pemberitahuan | Peringatan "Satuan bahan gagal dimuat" | Selesai (TC-09) |
+| BUG-04 | P2 · Sedang | `stok_bahan_page.dart` | Pesan "Tidak ada bahan yang cocok" tidak menyediakan aksi pemulihan | Tombol **Reset Filter** di pesan kosong | Selesai |
+| BUG-05 | P1 · Tinggi | Hosting (cache browser) | Setelah deploy, browser biasa masih menampilkan versi lama (ditemukan saat uji Minggu 12–13); sementara memakai jendela Incognito | Diatur saat build & deploy produksi | Ditunda ke Minggu 15 |
+| BUG-06 | P2 · Sedang | Data Firestore `penjualan` | 2 transaksi Es Teh Melon tersimpan saat menu belum punya resep → biaya bahan Rp 0, laba kotor terlalu besar | Aturan Tahap A3 mencegah kasus baru; dua transaksi lama dihapus lewat Laporan | U14_BUG06 |
+
+Prioritas: **P0** aplikasi tidak bisa dipakai / data hilang · **P1** fitur utama terganggu · **P2** mengganggu tetapi ada jalan lain.
+
+### Bukti Uji Offline (Chrome DevTools)
+
+![Offline saat simpan](screenshots/m14-offline-simpan.png)
+
 ## Pengembangan Skripsi — Tahap A (Iterasi 1)
 
 Perbaikan kecil yang aturannya sudah pasti dari Bab I. Setiap poin diuji lalu di-push terpisah.
@@ -742,7 +784,11 @@ File: `test/pencarian_filter_test.dart` — 10 kasus: 6 unit test fungsi penyari
 status, gabungan, jumlah per status, pembeda pesan kosong) dan 4 widget test (chip berjumlah tetap
 saat mencari, filter + kata kunci tidak cocok + Reset, tanpa data, grid 2 kolom ↔ 1 kolom).
 
-Total: **73 tes** (`flutter test`), termasuk tes Tahap A1 (satuan resep), A2 (metode bayar), A3 (menu tanpa resep), C (catat pembelian & harga rata-rata), B5 (peran pengguna), dan Minggu 13 (pencarian & filter).
+### Tes Skenario 4 Kondisi (Minggu 14)
+File: `test/pengujian_skenario_test.dart` — 9 kasus (TC-01 s.d. TC-09): input benar, input salah,
+data kosong, serta koneksi gagal saat memuat (Coba Lagi) dan saat menyimpan.
+
+Total: **82 tes** (`flutter test`), termasuk tes Tahap A1 (satuan resep), A2 (metode bayar), A3 (menu tanpa resep), C (catat pembelian & harga rata-rata), B5 (peran pengguna), Minggu 13 (pencarian & filter), dan Minggu 14 (empat kondisi uji).
 
 ## Style Guide
 
