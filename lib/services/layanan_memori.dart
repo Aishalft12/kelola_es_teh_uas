@@ -28,6 +28,7 @@ class LayananMemori implements LayananEsTeh {
   final List<Bahan> _bahan;
   final List<Penjualan> _penjualan = [];
   final List<Pembelian> _pembelian = [];
+  final List<Permintaan> _permintaan = [];
   final _berubah = StreamController<void>.broadcast();
   int _nomor = 0;
 
@@ -38,8 +39,46 @@ class LayananMemori implements LayananEsTeh {
     this.balasanHilang = false,
     List<Menu> menu = menuAwal,
     List<Bahan> bahan = bahanAwal,
+    // Minggu 15: profil pengguna awal. Bawaan pemilik supaya tes lama
+    // (yang memakai semua tab) tetap berjalan.
+    bool profilAwal = true,
+    String peran = peranPemilik,
+    String nama = 'Penguji',
   }) : _menu = List.of(menu),
-       _bahan = List.of(bahan);
+       _bahan = List.of(bahan) {
+    if (profilAwal) tambahPengguna(uidAktif, nama: nama, peran: peran);
+  }
+
+  /// Khusus tes: daftarkan pengguna lain (mis. karyawan).
+  void tambahPengguna(
+    String uid, {
+    required String nama,
+    required String peran,
+  }) {
+    _pengguna[uid] = Pengguna(
+      idPengguna: uid,
+      namaLengkap: nama,
+      email: '$uid@esteh.id',
+      peran: peran,
+    );
+    _beriTahu();
+  }
+
+  /// Khusus tes: berpindah akun (seperti keluar lalu masuk dengan akun lain).
+  void masukSebagai(String uid) {
+    uidAktif = uid;
+    _beriTahu();
+  }
+
+  List<Permintaan> get semuaPermintaanSaatIni => List.unmodifiable(_permintaan);
+
+  bool get _sayaPemilik => _pengguna[uidAktif]?.isPemilik ?? false;
+
+  List<Permintaan> _urutPermintaan(Iterable<Permintaan> d) =>
+      d.toList()..sort((a, b) {
+        if (a.menunggu != b.menunggu) return a.menunggu ? -1 : 1;
+        return b.dibuatPada.compareTo(a.dibuatPada);
+      });
 
   // Akses langsung untuk pemeriksaan di tes
   List<Menu> get menuSaatIni => List.unmodifiable(_menu);
@@ -63,8 +102,8 @@ class LayananMemori implements LayananEsTeh {
   static const _gagalTulis = HasilSimpan(false, pesanTidakTerhubung);
 
   /// Stream yang langsung memberi nilai saat ini, lalu nilai baru tiap ada perubahan.
-  Stream<T> _pantau<T>(T Function() ambil) async* {
-    if (gagalMuat) throw StateError(pesanTidakTerhubung);
+  Stream<T> _pantau<T>(T Function() ambil, {bool bisaGagal = true}) async* {
+    if (gagalMuat && bisaGagal) throw StateError(pesanTidakTerhubung);
     yield ambil();
     await for (final _ in _berubah.stream) {
       yield ambil();
@@ -72,7 +111,10 @@ class LayananMemori implements LayananEsTeh {
   }
 
   @override
-  Stream<Pengguna?> streamPenggunaSaya() => _pantau(() => _pengguna[uidAktif]);
+  /// Profil dianggap sudah termuat bersama sesi login, jadi simulasi
+  /// gagalMuat hanya berlaku untuk data usaha (menu, bahan, penjualan, ...).
+  Stream<Pengguna?> streamPenggunaSaya() =>
+      _pantau(() => _pengguna[uidAktif], bisaGagal: false);
 
   @override
   Stream<List<Menu>> streamMenu() =>
@@ -300,6 +342,92 @@ class LayananMemori implements LayananEsTeh {
     return HasilSimpan(
       true,
       'Pembelian tersimpan — stok ${bahan.nama} ${formatJumlah(h.stokBaru)} ${bahan.satuan}',
+    );
+  }
+
+  // ===== Minggu 15: Multi-role =====
+
+  @override
+  Stream<List<Penjualan>> streamSemuaPenjualan() => _pantau(
+    () => List<Penjualan>.unmodifiable(
+      _penjualan.toList()..sort((a, b) => b.tanggal.compareTo(a.tanggal)),
+    ),
+  );
+
+  @override
+  Stream<List<Pengguna>> streamSemuaPengguna() =>
+      _pantau(() => List<Pengguna>.unmodifiable(_pengguna.values));
+
+  @override
+  Stream<List<Permintaan>> streamPermintaanSaya() => _pantau(
+    () => _urutPermintaan(_permintaan.where((r) => r.idPengguna == uidAktif)),
+  );
+
+  @override
+  Stream<List<Permintaan>> streamSemuaPermintaan() =>
+      _pantau(() => _urutPermintaan(_permintaan));
+
+  @override
+  Future<HasilSimpan> ajukanPermintaan({
+    required String idBahan,
+    required double jumlah,
+    String catatan = '',
+  }) async {
+    if (gagalTulis) return _gagalTulis;
+    final salah = validasiPermintaan(idBahan: idBahan, jumlah: jumlah);
+    if (salah != null) return HasilSimpan(false, salah);
+    final bahan = cariBahanById(_bahan, idBahan);
+    if (bahan == null) {
+      return const HasilSimpan(false, 'Bahan tidak ditemukan.');
+    }
+    _permintaan.add(
+      Permintaan(
+        id: 'minta-${_permintaan.length + 1}',
+        idPengguna: uidAktif,
+        namaPengaju: _pengguna[uidAktif]?.namaLengkap ?? uidAktif,
+        idBahan: bahan.id,
+        namaBahan: bahan.nama,
+        satuan: bahan.satuan,
+        jumlah: jumlah,
+        catatan: catatan.trim(),
+        dibuatPada: DateTime.now(),
+      ),
+    );
+    _beriTahu();
+    return HasilSimpan(
+      true,
+      'Permintaan ${bahan.nama} ${formatJumlah(jumlah)} ${bahan.satuan} terkirim ke pemilik',
+    );
+  }
+
+  @override
+  Future<HasilSimpan> putuskanPermintaan({
+    required String idPermintaan,
+    required bool setuju,
+    String alasan = '',
+  }) async {
+    if (gagalTulis) return _gagalTulis;
+    // Meniru Rules: hanya pemilik yang boleh memutuskan
+    if (!_sayaPemilik) {
+      return const HasilSimpan(
+        false,
+        'Akses ditolak — hanya pemilik yang dapat memutuskan.',
+      );
+    }
+    if (!setuju) {
+      final salah = validasiAlasanTolak(alasan);
+      if (salah != null) return HasilSimpan(false, salah);
+    }
+    final i = _permintaan.indexWhere((r) => r.id == idPermintaan);
+    if (i < 0) return const HasilSimpan(false, 'Permintaan tidak ditemukan.');
+    if (!_permintaan[i].menunggu) {
+      return const HasilSimpan(false, 'Permintaan ini sudah diputuskan.');
+    }
+    _permintaan[i] = _permintaan[i].diputus(setuju: setuju, alasan: alasan);
+    _beriTahu();
+    return HasilSimpan(
+      true,
+      setuju ? 'Permintaan disetujui' : 'Permintaan ditolak',
     );
   }
 }

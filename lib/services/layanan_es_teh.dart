@@ -81,6 +81,35 @@ abstract class LayananEsTeh {
     required int hargaTotal,
     String? idPembelian,
   });
+
+  // ===== Minggu 15: Multi-role =====
+
+  /// Pemilik: semua penjualan dari semua kasir (Laporan & Dashboard).
+  Stream<List<Penjualan>> streamSemuaPenjualan();
+
+  /// Pemilik: semua pengguna, untuk nama kasir di Dashboard.
+  Stream<List<Pengguna>> streamSemuaPengguna();
+
+  /// Karyawan: permintaan bahan yang ia ajukan, terbaru di atas.
+  Stream<List<Permintaan>> streamPermintaanSaya();
+
+  /// Pemilik: semua permintaan, Menunggu di atas.
+  Stream<List<Permintaan>> streamSemuaPermintaan();
+
+  /// Karyawan mengajukan bahan yang perlu dibeli (status Menunggu).
+  Future<HasilSimpan> ajukanPermintaan({
+    required String idBahan,
+    required double jumlah,
+    String catatan = '',
+  });
+
+  /// Pemilik menyetujui/menolak permintaan yang masih Menunggu.
+  /// Penolakan wajib beralasan (≥ 5 karakter).
+  Future<HasilSimpan> putuskanPermintaan({
+    required String idPermintaan,
+    required bool setuju,
+    String alasan = '',
+  });
 }
 
 class NamaMenuDuplikatException implements Exception {

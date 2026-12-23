@@ -6,8 +6,18 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Pemilik DOKUMEN: id_pengguna dokumen = pengguna yang login
     function pemilik(data) {
       return sudahMasuk() && data.id_pengguna == request.auth.uid;
+    }
+
+    // Minggu 15 (RBAC lapis 3): peran diambil dari users/{uid}.
+    // Field kosong / dokumen belum ada = karyawan (hak paling kecil).
+    function adalahPemilikUsaha() {
+      return sudahMasuk()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid))
+             .data.get('peran', 'karyawan') == 'pemilik';
     }
 
     // Dokumen Minggu 10 belum punya field status → dianggap Tercatat
@@ -15,11 +25,11 @@ service cloud.firestore {
       return data.get('status', 'Tercatat') == 'Tercatat';
     }
 
-    // Profil: hanya pemiliknya sendiri.
-    // Akun baru selalu dibuat sebagai karyawan, dan peran tidak bisa
-    // diubah oleh pemilik akun itu sendiri (diubah lewat Console oleh admin).
+    // Profil: dibaca sendiri (pemilik usaha boleh membaca semua untuk nama kasir).
+    // Akun baru selalu karyawan; peran tidak bisa diubah dari aplikasi
+    // (pemilik ditetapkan sadar lewat Firebase Console) → anti privilege escalation.
     match /users/{uid} {
-      allow read: if sudahMasuk() && request.auth.uid == uid;
+      allow read: if sudahMasuk() && (request.auth.uid == uid || adalahPemilikUsaha());
       allow create: if sudahMasuk() && request.auth.uid == uid
                     && request.resource.data.get('peran', 'karyawan') == 'karyawan';
       allow update: if sudahMasuk() && request.auth.uid == uid
@@ -28,37 +38,63 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Data master usaha: semua pengguna yang login
+    // Menu & resep: dibaca semua, diubah hanya pemilik usaha
     match /menu/{idMenu} {
-      allow read, write: if sudahMasuk();
-    }
-    match /bahan/{idBahan} {
-      allow read, write: if sudahMasuk();
+      allow read: if sudahMasuk();
+      allow write: if adalahPemilikUsaha();
     }
 
-    // Tahap C — riwayat pembelian (bahan masuk): dicatat oleh pengguna yang
-    // login atas namanya sendiri, dibaca semua pengguna, tidak boleh diubah
-    // atau dihapus supaya jejak harga rata-rata tetap utuh.
-    match /pembelian/{idPembelian} {
-      allow create: if sudahMasuk()
-                    && request.resource.data.id_pengguna == request.auth.uid;
+    // Bahan: dibaca semua. Karyawan hanya boleh mengubah field `stok`
+    // (pengurangan saat penjualan / pengembalian saat hapus); harga & data
+    // lain hanya oleh pemilik usaha.
+    match /bahan/{idBahan} {
       allow read: if sudahMasuk();
+      allow create, delete: if adalahPemilikUsaha();
+      allow update: if adalahPemilikUsaha()
+                    || (sudahMasuk()
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stok']));
+    }
+
+    // Tahap C — riwayat pembelian: hanya pemilik usaha; tidak boleh diubah/dihapus
+    match /pembelian/{idPembelian} {
+      allow create: if adalahPemilikUsaha()
+                    && request.resource.data.id_pengguna == request.auth.uid;
+      allow read: if adalahPemilikUsaha();
       allow update, delete: if false;
     }
 
-    // Penjualan: hanya pemilik, ubah/hapus hanya selama status Tercatat
+    // Penjualan: dicatat atas nama sendiri; ubah/hapus hanya pemilik dokumen
+    // selama Tercatat. Pemilik usaha boleh membaca semua (Laporan & Dashboard).
     match /penjualan/{idPenjualan} {
       allow create: if pemilik(request.resource.data)
                     && request.resource.data.status == 'Tercatat';
       // Minggu 14: membaca dokumen yang BELUM ada diizinkan (resource == null),
       // dipakai untuk mengecek "sudah tersimpan?" sebelum simpan ulang.
-      allow read: if sudahMasuk() && (resource == null || pemilik(resource.data));
+      allow read: if sudahMasuk()
+                  && (resource == null || pemilik(resource.data) || adalahPemilikUsaha());
       allow update: if pemilik(resource.data)
                     && masihTercatat(resource.data)
                     && request.resource.data.id_pengguna == resource.data.id_pengguna
                     && masihTercatat(request.resource.data);
       allow delete: if pemilik(resource.data)
                     && masihTercatat(resource.data);
+    }
+
+    // Minggu 15 — permintaan bahan: karyawan mengajukan (Menunggu),
+    // pemilik usaha memutuskan sekali (Disetujui / Ditolak + alasan ≥ 5 karakter).
+    match /permintaan/{idPermintaan} {
+      allow create: if pemilik(request.resource.data)
+                    && request.resource.data.status == 'Menunggu';
+      allow read: if sudahMasuk()
+                  && (pemilik(resource.data) || adalahPemilikUsaha());
+      allow update: if adalahPemilikUsaha()
+                    && resource.data.status == 'Menunggu'
+                    && request.resource.data.status in ['Disetujui', 'Ditolak']
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['status', 'alasan', 'diputus_pada', 'id_pemutus'])
+                    && (request.resource.data.status == 'Disetujui'
+                        || request.resource.data.alasan.size() >= 5);
+      allow delete: if false;
     }
   }
 }

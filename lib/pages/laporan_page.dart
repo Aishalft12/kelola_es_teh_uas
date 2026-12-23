@@ -16,7 +16,10 @@ import 'penjualan_page.dart';
 /// Minggu 11: setiap penjualan punya menu aksi Ubah dan Hapus (aktif hanya
 /// selama status Tercatat); hapus selalu lewat dialog konfirmasi.
 class LaporanPage extends StatefulWidget {
-  const LaporanPage({super.key});
+  const LaporanPage({super.key, this.semuaKasir = false});
+
+  /// Minggu 15: pemilik melihat penjualan semua kasir.
+  final bool semuaKasir;
 
   @override
   State<LaporanPage> createState() => _LaporanPageState();
@@ -26,10 +29,17 @@ class _LaporanPageState extends State<LaporanPage> {
   String _periode = 'minggu';
   Stream<List<Penjualan>>? _streamPenjualan;
 
+  Stream<List<Penjualan>> _bukaStream() {
+    final layanan = LayananScope.of(context);
+    return widget.semuaKasir
+        ? layanan.streamSemuaPenjualan()
+        : layanan.streamPenjualanSaya();
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _streamPenjualan ??= LayananScope.of(context).streamPenjualanSaya();
+    _streamPenjualan ??= _bukaStream();
   }
 
   /// Mode ubah: buka halaman Penjualan yang sama dengan data lama terisi.
@@ -90,9 +100,7 @@ class _LaporanPageState extends State<LaporanPage> {
 
   /// Minggu 14: buka langganan stream baru setelah gagal (tombol Coba Lagi).
   void _cobaLagi() {
-    setState(
-      () => _streamPenjualan = LayananScope.of(context).streamPenjualanSaya(),
-    );
+    setState(() => _streamPenjualan = _bukaStream());
   }
 
   @override

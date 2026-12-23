@@ -898,3 +898,200 @@ class Pembelian {
     'harga_rata_baru': hargaRataBaru,
   };
 }
+
+// ===== Minggu 15: Multi-role — Permintaan bahan (karyawan → pemilik) =====
+
+const String statusMenunggu = 'Menunggu';
+const String statusDisetujui = 'Disetujui';
+const String statusDitolak = 'Ditolak';
+
+/// Permintaan — collection `permintaan`. Karyawan mengajukan bahan yang perlu
+/// dibeli; pemilik menyetujui atau menolak dengan alasan.
+class Permintaan {
+  final String id;
+  final String idPengguna;
+  final String namaPengaju;
+  final String idBahan;
+  final String namaBahan;
+  final String satuan;
+  final double jumlah;
+  final String catatan;
+  final String status;
+  final String alasan;
+  final DateTime dibuatPada;
+  final DateTime? diputusPada;
+
+  const Permintaan({
+    this.id = '',
+    required this.idPengguna,
+    required this.namaPengaju,
+    required this.idBahan,
+    required this.namaBahan,
+    required this.satuan,
+    required this.jumlah,
+    this.catatan = '',
+    this.status = statusMenunggu,
+    this.alasan = '',
+    required this.dibuatPada,
+    this.diputusPada,
+  });
+
+  bool get menunggu => status == statusMenunggu;
+
+  Permintaan diputus({
+    required bool setuju,
+    String alasan = '',
+    DateTime? pada,
+  }) => Permintaan(
+    id: id,
+    idPengguna: idPengguna,
+    namaPengaju: namaPengaju,
+    idBahan: idBahan,
+    namaBahan: namaBahan,
+    satuan: satuan,
+    jumlah: jumlah,
+    catatan: catatan,
+    status: setuju ? statusDisetujui : statusDitolak,
+    alasan: alasan.trim(),
+    dibuatPada: dibuatPada,
+    diputusPada: pada ?? DateTime.now(),
+  );
+
+  Map<String, dynamic> toMap() => {
+    'id_permintaan': id,
+    'id_pengguna': idPengguna,
+    'nama_pengaju': namaPengaju,
+    'id_bahan': idBahan,
+    'nama_bahan': namaBahan,
+    'satuan': satuan,
+    'jumlah': jumlah,
+    'catatan': catatan,
+    'status': status,
+    'alasan': alasan,
+  };
+
+  factory Permintaan.fromMap(
+    String id,
+    Map<String, dynamic> d, {
+    required DateTime dibuatPada,
+    DateTime? diputusPada,
+  }) => Permintaan(
+    id: id,
+    idPengguna: (d['id_pengguna'] as String?) ?? '',
+    namaPengaju: (d['nama_pengaju'] as String?) ?? '',
+    idBahan: (d['id_bahan'] as String?) ?? '',
+    namaBahan: (d['nama_bahan'] as String?) ?? '',
+    satuan: (d['satuan'] as String?) ?? '',
+    jumlah: _keDouble(d['jumlah']),
+    catatan: (d['catatan'] as String?) ?? '',
+    status: (d['status'] as String?) ?? statusMenunggu,
+    alasan: (d['alasan'] as String?) ?? '',
+    dibuatPada: dibuatPada,
+    diputusPada: diputusPada,
+  );
+}
+
+/// Validasi pengajuan permintaan. null = valid.
+String? validasiPermintaan({
+  required String? idBahan,
+  required double? jumlah,
+}) {
+  if (idBahan == null || idBahan.isEmpty) return 'Pilih bahan dulu';
+  if (jumlah == null || jumlah <= 0) return 'Jumlah harus lebih dari 0';
+  return null;
+}
+
+/// Penolakan wajib beralasan supaya karyawan tahu apa yang harus diperbaiki.
+const int panjangMinAlasan = 5;
+String? validasiAlasanTolak(String? alasan) {
+  if ((alasan ?? '').trim().length < panjangMinAlasan) {
+    return 'Alasan penolakan minimal $panjangMinAlasan karakter';
+  }
+  return null;
+}
+
+// ===== Minggu 15: Dashboard Bisnis (fungsi murni) =====
+
+class MetrikBisnis {
+  final int penjualanHariIni;
+  final int labaKotorHariIni;
+  final int transaksiHariIni;
+  final int gelasHariIni;
+  final int bahanPerluBelanja;
+  final int permintaanMenunggu;
+
+  /// Disetujui ÷ (Disetujui + Ditolak) × 100; null bila belum ada keputusan.
+  final double? tingkatPersetujuan;
+
+  /// 7 hari terakhir, urut terbesar.
+  final List<MapEntry<String, int>> menuTerlaris;
+  final List<MapEntry<String, int>> penjualanPerKasir;
+
+  const MetrikBisnis({
+    required this.penjualanHariIni,
+    required this.labaKotorHariIni,
+    required this.transaksiHariIni,
+    required this.gelasHariIni,
+    required this.bahanPerluBelanja,
+    required this.permintaanMenunggu,
+    required this.tingkatPersetujuan,
+    required this.menuTerlaris,
+    required this.penjualanPerKasir,
+  });
+}
+
+bool _hariSama(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// Hitung KPI dashboard pemilik dari data yang sudah dilanggan.
+/// [namaPengguna]: uid → nama, untuk ranking penjualan per kasir.
+MetrikBisnis hitungMetrikBisnis({
+  required List<Penjualan> penjualan,
+  required List<Bahan> bahan,
+  required List<Permintaan> permintaan,
+  Map<String, String> namaPengguna = const {},
+  DateTime? sekarang,
+}) {
+  final kini = sekarang ?? DateTime.now();
+  final hariIni = penjualan.where((p) => _hariSama(p.tanggal, kini)).toList();
+  final batas7Hari = DateTime(
+    kini.year,
+    kini.month,
+    kini.day,
+  ).subtract(const Duration(days: 6));
+  final pekanIni = penjualan
+      .where((p) => !p.tanggal.isBefore(batas7Hari))
+      .toList();
+
+  final perMenu = <String, int>{};
+  final perKasir = <String, int>{};
+  for (final p in pekanIni) {
+    for (final i in p.items) {
+      perMenu[i.namaMenu] = (perMenu[i.namaMenu] ?? 0) + i.jumlah;
+    }
+    final nama = namaPengguna[p.idPengguna] ?? 'Tanpa nama';
+    perKasir[nama] = (perKasir[nama] ?? 0) + p.total;
+  }
+  List<MapEntry<String, int>> urut(Map<String, int> m) =>
+      m.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+
+  final disetujui = permintaan.where((r) => r.status == statusDisetujui).length;
+  final ditolak = permintaan.where((r) => r.status == statusDitolak).length;
+
+  return MetrikBisnis(
+    penjualanHariIni: hariIni.fold(0, (s, p) => s + p.total),
+    labaKotorHariIni: hariIni.fold(0, (s, p) => s + p.labaKotor),
+    transaksiHariIni: hariIni.length,
+    gelasHariIni: hariIni.fold(
+      0,
+      (s, p) => s + p.items.fold(0, (t, i) => t + i.jumlah),
+    ),
+    bahanPerluBelanja: bahan.where((b) => statusStok(b) != 'Aman').length,
+    permintaanMenunggu: permintaan.where((r) => r.menunggu).length,
+    tingkatPersetujuan: disetujui + ditolak == 0
+        ? null
+        : disetujui * 100 / (disetujui + ditolak),
+    menuTerlaris: urut(perMenu),
+    penjualanPerKasir: urut(perKasir),
+  );
+}

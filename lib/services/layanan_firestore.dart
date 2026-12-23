@@ -105,6 +105,183 @@ class LayananFirestore implements LayananEsTeh {
     );
   }
 
+  // ===== Minggu 15: Multi-role (READ) =====
+
+  Penjualan _penjualanDari(QueryDocumentSnapshot<Map<String, dynamic>> d) =>
+      Penjualan.fromMap(
+        d.id,
+        d.data(),
+        tanggal: _waktu(d.data()['tanggal']),
+        diubahPada: d.data()['diubah_pada'] is Timestamp
+            ? (d.data()['diubah_pada'] as Timestamp).toDate()
+            : null,
+      );
+
+  /// Hanya pemilik yang diizinkan Rules membaca semua penjualan.
+  @override
+  Stream<List<Penjualan>> streamSemuaPenjualan() {
+    return _penjualan.snapshots().map((snap) {
+      return snap.docs.map(_penjualanDari).toList()
+        ..sort((a, b) => b.tanggal.compareTo(a.tanggal));
+    });
+  }
+
+  @override
+  Stream<List<Pengguna>> streamSemuaPengguna() {
+    return _users.snapshots().map(
+      (snap) => snap.docs.map((d) => Pengguna.fromMap(d.id, d.data())).toList(),
+    );
+  }
+
+  CollectionReference<Map<String, dynamic>> get _permintaan =>
+      _db.collection('permintaan');
+
+  List<Permintaan> _urutPermintaan(QuerySnapshot<Map<String, dynamic>> snap) {
+    final daftar = snap.docs
+        .map(
+          (d) => Permintaan.fromMap(
+            d.id,
+            d.data(),
+            dibuatPada: _waktu(d.data()['dibuat_pada']),
+            diputusPada: d.data()['diputus_pada'] is Timestamp
+                ? (d.data()['diputus_pada'] as Timestamp).toDate()
+                : null,
+          ),
+        )
+        .toList();
+    // Menunggu di atas, lalu terbaru di atas (diurutkan di Dart: tanpa index)
+    daftar.sort((a, b) {
+      if (a.menunggu != b.menunggu) return a.menunggu ? -1 : 1;
+      return b.dibuatPada.compareTo(a.dibuatPada);
+    });
+    return daftar;
+  }
+
+  @override
+  Stream<List<Permintaan>> streamPermintaanSaya() {
+    final user = _auth.currentUser;
+    if (user == null) return Stream.value(const []);
+    return _permintaan
+        .where('id_pengguna', isEqualTo: user.uid)
+        .snapshots()
+        .map(_urutPermintaan);
+  }
+
+  @override
+  Stream<List<Permintaan>> streamSemuaPermintaan() =>
+      _permintaan.snapshots().map(_urutPermintaan);
+
+  // ===== Minggu 15: Multi-role (WRITE) =====
+
+  @override
+  Future<HasilSimpan> ajukanPermintaan({
+    required String idBahan,
+    required double jumlah,
+    String catatan = '',
+  }) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      return const HasilSimpan(false, 'Sesi berakhir. Silakan masuk kembali.');
+    }
+    final salah = validasiPermintaan(idBahan: idBahan, jumlah: jumlah);
+    if (salah != null) return HasilSimpan(false, salah);
+    try {
+      final bahanSnap = await _bahan
+          .doc(idBahan)
+          .get()
+          .timeout(batasWaktuServer);
+      final bahanData = bahanSnap.data();
+      if (bahanData == null) {
+        return const HasilSimpan(false, 'Bahan tidak ditemukan.');
+      }
+      final bahan = Bahan.fromMap(bahanSnap.id, bahanData);
+      final profil = await _users.doc(user.uid).get().timeout(batasWaktuServer);
+      final nama =
+          (profil.data()?['nama_lengkap'] as String?) ??
+          (user.email ?? '').split('@').first;
+
+      final ref = _permintaan.doc();
+      await ref
+          .set({
+            ...Permintaan(
+              id: ref.id,
+              idPengguna: user.uid,
+              namaPengaju: nama,
+              idBahan: bahan.id,
+              namaBahan: bahan.nama,
+              satuan: bahan.satuan,
+              jumlah: jumlah,
+              catatan: catatan.trim(),
+              dibuatPada: DateTime.now(),
+            ).toMap(),
+            'dibuat_pada': FieldValue.serverTimestamp(),
+          })
+          .timeout(batasWaktuServer);
+      return HasilSimpan(
+        true,
+        'Permintaan ${bahan.nama} ${formatJumlah(jumlah)} ${bahan.satuan} terkirim ke pemilik',
+      );
+    } on TimeoutException {
+      return const HasilSimpan(false, pesanBatasWaktu);
+    } on FirebaseException catch (e) {
+      return HasilSimpan(false, pesanGagalFirestore(e.code));
+    } catch (e) {
+      debugPrint('Galat ajukan permintaan: $e');
+      return const HasilSimpan(false, pesanTidakTerhubung);
+    }
+  }
+
+  @override
+  Future<HasilSimpan> putuskanPermintaan({
+    required String idPermintaan,
+    required bool setuju,
+    String alasan = '',
+  }) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      return const HasilSimpan(false, 'Sesi berakhir. Silakan masuk kembali.');
+    }
+    if (!setuju) {
+      final salah = validasiAlasanTolak(alasan);
+      if (salah != null) return HasilSimpan(false, salah);
+    }
+    final ref = _permintaan.doc(idPermintaan);
+    try {
+      return await _db
+          .runTransaction<HasilSimpan>((tx) async {
+            final snap = await tx.get(ref);
+            final data = snap.data();
+            if (data == null) {
+              return const HasilSimpan(false, 'Permintaan tidak ditemukan.');
+            }
+            if ((data['status'] as String?) != statusMenunggu) {
+              return const HasilSimpan(
+                false,
+                'Permintaan ini sudah diputuskan.',
+              );
+            }
+            tx.update(ref, {
+              'status': setuju ? statusDisetujui : statusDitolak,
+              'alasan': alasan.trim(),
+              'diputus_pada': FieldValue.serverTimestamp(),
+              'id_pemutus': user.uid,
+            });
+            return HasilSimpan(
+              true,
+              setuju ? 'Permintaan disetujui' : 'Permintaan ditolak',
+            );
+          })
+          .timeout(batasWaktuServer);
+    } on TimeoutException {
+      return const HasilSimpan(false, pesanBatasWaktu);
+    } on FirebaseException catch (e) {
+      return HasilSimpan(false, pesanGagalFirestore(e.code));
+    } catch (e) {
+      debugPrint('Galat putuskan permintaan: $e');
+      return const HasilSimpan(false, pesanTidakTerhubung);
+    }
+  }
+
   // ===== CREATE =====
 
   @override

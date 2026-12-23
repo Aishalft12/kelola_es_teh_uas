@@ -112,23 +112,23 @@ class _PenjualanPageState extends State<PenjualanPage> {
     // Ubah: stok penjualan lama dikembalikan dulu, baru keranjang baru dicek.
     HasilSimpan hasil;
     try {
-    if (_modeUbah) {
-      hasil = await layanan.ubahPenjualan(
-        idPenjualan: widget.penjualanAwal!.id,
-        keranjang: Map.of(_jumlahDipilih),
-        gula: Map.of(_gulaDipilih),
-        daftarMenu: daftarMenu,
-        metodeBayar: _metodeBayar,
-      );
-    } else {
-      hasil = await layanan.simpanPenjualan(
-        keranjang: Map.of(_jumlahDipilih),
-        gula: Map.of(_gulaDipilih),
-        daftarMenu: daftarMenu,
-        metodeBayar: _metodeBayar,
-        idPenjualan: _idUntukIsiSekarang(),
-      );
-    }
+      if (_modeUbah) {
+        hasil = await layanan.ubahPenjualan(
+          idPenjualan: widget.penjualanAwal!.id,
+          keranjang: Map.of(_jumlahDipilih),
+          gula: Map.of(_gulaDipilih),
+          daftarMenu: daftarMenu,
+          metodeBayar: _metodeBayar,
+        );
+      } else {
+        hasil = await layanan.simpanPenjualan(
+          keranjang: Map.of(_jumlahDipilih),
+          gula: Map.of(_gulaDipilih),
+          daftarMenu: daftarMenu,
+          metodeBayar: _metodeBayar,
+          idPenjualan: _idUntukIsiSekarang(),
+        );
+      }
     } catch (_) {
       // Minggu 14 (BUG-07): apa pun yang terjadi, tombol tidak boleh menggantung
       hasil = const HasilSimpan(false, pesanTidakTerhubung);

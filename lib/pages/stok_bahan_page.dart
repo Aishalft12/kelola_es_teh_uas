@@ -8,6 +8,7 @@ import '../widgets/keadaan_kosong.dart';
 import '../widgets/keadaan_stream.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/tombol_keluar.dart';
+import 'ajukan_permintaan_page.dart';
 import 'catat_pembelian_page.dart';
 
 /// Halaman Stok Bahan — frame Must dari wireframe Figma
@@ -17,7 +18,11 @@ import 'catat_pembelian_page.dart';
 /// Minggu 13: pencarian (nama/satuan), filter status berjumlah, ringkasan,
 /// dan grid dua kolom pada layar ≥ 860 px — semuanya dari SATU stream.
 class StokBahanPage extends StatefulWidget {
-  const StokBahanPage({super.key});
+  const StokBahanPage({super.key, this.pemilik = true});
+
+  /// Minggu 15: pemilik mencatat pembelian; karyawan hanya mengajukan
+  /// permintaan bahan (keputusan belanja ada di pemilik).
+  final bool pemilik;
 
   /// Lebar minimum isi halaman untuk menampilkan dua kolom.
   static const double lebarDuaKolom = 860;
@@ -126,15 +131,30 @@ class _StokBahanPageState extends State<StokBahanPage> {
           // Aksi utama di bawah
           Padding(
             padding: const EdgeInsets.all(16),
-            child: FilledButton.icon(
-              // Tahap C: buka form Catat Pembelian (bahan masuk)
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const CatatPembelianPage()),
-              ),
-              icon: const Icon(Icons.shopping_cart),
-              label: const Text('Catat Pembelian'),
-            ),
+            child: widget.pemilik
+                ? FilledButton.icon(
+                    // Tahap C: buka form Catat Pembelian (bahan masuk)
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const CatatPembelianPage(),
+                      ),
+                    ),
+                    icon: const Icon(Icons.shopping_cart),
+                    label: const Text('Catat Pembelian'),
+                  )
+                : FilledButton.icon(
+                    // Minggu 15: karyawan mengajukan, pemilik yang memutuskan
+                    key: const Key('stok-ajukan'),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AjukanPermintaanPage(),
+                      ),
+                    ),
+                    icon: const Icon(Icons.playlist_add),
+                    label: const Text('Ajukan Permintaan Bahan'),
+                  ),
           ),
         ],
       ),
