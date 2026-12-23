@@ -641,11 +641,19 @@ Collection baru `permintaan`: `id_pengguna`, `nama_pengaju`, `id_bahan`, `nama_b
 `firebase.json` memakai `public: build/web` dan *rewrite* semua alamat ke `/index.html` (refresh tidak 404).
 Rules dan web diterbitkan bersama: `firebase deploy --only "hosting,firestore:rules"`.
 
-### Bukti
+### Bukti: alur Karyawan → Pemilik → Karyawan (versi online)
 
-| Pemilik — Dashboard Bisnis | Pemilik — Persetujuan | Karyawan — Permintaan |
-|---|---|---|
-| ![Dashboard](screenshots/m15-dashboard.png) | ![Persetujuan](screenshots/m15-persetujuan.png) | ![Permintaan karyawan](screenshots/m15-karyawan.png) |
+| 1. Karyawan: hanya 3 tab | 2. Karyawan mengajukan Teh 500 gram |
+|---|---|
+| ![Tab karyawan](screenshots/m15-karyawan-tab.png) | ![Ajukan](screenshots/m15-ajukan.png) |
+
+| 3. Pemilik: Dashboard Bisnis (Perlu Keputusan 1) | 4. Pemilik menolak dengan alasan |
+|---|---|
+| ![Dashboard](screenshots/m15-dashboard.png) | ![Dialog alasan](screenshots/m15-tolak-alasan.png) |
+
+| 5. Status Ditolak di sisi pemilik | 6. Karyawan melihat status & alasan |
+|---|---|
+| ![Persetujuan](screenshots/m15-persetujuan.png) | ![Permintaan karyawan](screenshots/m15-karyawan.png) |
 
 ## Pengembangan Skripsi — Tahap A (Iterasi 1)
 
