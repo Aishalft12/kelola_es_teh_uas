@@ -518,16 +518,16 @@ data kosong, dan koneksi gagal. Koneksi gagal diuji dua cara:
 
 | ID | Kondisi | Skenario | Hasil yang diharapkan | Hasil nyata |
 |---|---|---|---|---|
-| TC-01 | Input benar | Jual 1 Es Teh Manis | Tersimpan, pindah ke Laporan, stok teh −5 g, gula −15 g, gelas −1 | U14_1 |
-| TC-02 | Input salah | Simpan Penjualan tanpa memilih menu | Ditolak: "Lengkapi data — pilih minimal 1 menu", tetap di Penjualan | U14_2 |
-| TC-03 | Input salah | Catat Pembelian dengan jumlah 0 dan harga kosong | Pesan merah di kedua kolom, stok tidak berubah | U14_3 |
-| TC-04 | Data kosong | Akun tanpa penjualan membuka Laporan | "Belum ada penjualan pada periode ini." | U14_4 |
-| TC-05 | Koneksi gagal | Stok gagal dimuat | "Data gagal dimuat…" + tombol **Coba Lagi** yang memulihkan | U14_5 |
-| TC-06 | Koneksi gagal | Menu, Penjualan, Laporan gagal dimuat | Setiap layar punya **Coba Lagi** | U14_6 |
-| TC-07 | Koneksi gagal | Offline saat **Simpan Penjualan** | Pesan galat, keranjang tidak hilang, tombol aktif lagi, tidak pindah tab | U14_7 |
-| TC-08 | Koneksi gagal | Offline saat **Simpan Pembelian** | Pesan galat, tetap di form, stok tidak berubah | U14_8 |
-| TC-09 | Koneksi gagal | Halaman Resep saat data bahan gagal dimuat | Takaran tetap tampil + peringatan satuan gagal dimuat | U14_9 |
-| TC-10 | Koneksi gagal | Koneksi putus setelah data terkirim, lalu Simpan ditekan lagi | Penjualan & pengurangan stok hanya tercatat **sekali** | U14_10 |
+| TC-01 | Input benar | Jual 1 Es Teh Manis | Tersimpan, pindah ke Laporan, stok teh −5 g, gula −15 g, gelas −1 | Berhasil — Lulus tes otomatis; dicoba manual: tersimpan & pindah ke Laporan |
+| TC-02 | Input salah | Simpan Penjualan tanpa memilih menu | Ditolak: "Lengkapi data — pilih minimal 1 menu", tetap di Penjualan | Berhasil — Lulus tes otomatis |
+| TC-03 | Input salah | Catat Pembelian dengan jumlah 0 dan harga kosong | Pesan merah di kedua kolom, stok tidak berubah | Berhasil — Lulus tes otomatis |
+| TC-04 | Data kosong | Akun tanpa penjualan membuka Laporan | "Belum ada penjualan pada periode ini." | Berhasil — Lulus tes otomatis |
+| TC-05 | Koneksi gagal | Stok gagal dimuat | "Data gagal dimuat…" + tombol **Coba Lagi** yang memulihkan | Berhasil — Lulus tes otomatis (gagal muat disimulasikan) |
+| TC-06 | Koneksi gagal | Menu, Penjualan, Laporan gagal dimuat | Setiap layar punya **Coba Lagi** | Berhasil — Lulus tes otomatis (gagal muat disimulasikan) |
+| TC-07 | Koneksi gagal | Offline saat **Simpan Penjualan** | Pesan galat, keranjang tidak hilang, tombol aktif lagi, tidak pindah tab | **Awalnya gagal** (tombol berputar terus → BUG-07). Setelah perbaikan, uji Wi-Fi mati: pesan merah "Tidak dapat terhubung ke server", keranjang tetap; Wi-Fi nyala → Simpan lagi → tersimpan **1 kali** |
+| TC-08 | Koneksi gagal | Offline saat **Simpan Pembelian** | Pesan galat, tetap di form, stok tidak berubah | Berhasil — Lulus tes otomatis |
+| TC-09 | Koneksi gagal | Halaman Resep saat data bahan gagal dimuat | Takaran tetap tampil + peringatan satuan gagal dimuat | Berhasil — Lulus tes otomatis |
+| TC-10 | Koneksi gagal | Koneksi putus setelah data terkirim, lalu Simpan ditekan lagi | Penjualan & pengurangan stok hanya tercatat **sekali** | Berhasil — Lulus tes otomatis |
 
 TC-01 s.d. TC-10 juga diuji otomatis di `test/pengujian_skenario_test.dart`.
 
@@ -537,11 +537,11 @@ TC-01 s.d. TC-10 juga diuji otomatis di `test/pengujian_skenario_test.dart`.
 |---|---|---|---|---|---|
 | BUG-01 | P1 · Tinggi | `keadaan_stream.dart` + 5 halaman | Layar "Data gagal dimuat" tidak punya tombol pemulihan; pengguna harus memuat ulang browser | `GagalMemuat(onCobaLagi:)` membuka langganan stream baru (Menu, Penjualan, Stok, Laporan, Catat Pembelian) | Selesai (TC-05, TC-06) |
 | BUG-02 | P1 · Tinggi | `layanan_firestore.dart` | Pengecekan data awal bisa membaca **cache lokal** yang kosong saat offline, sehingga data contoh berisiko menimpa stok asli (ditemukan lewat audit kode) | Cek memakai `GetOptions(source: Source.server)` | Selesai |
-| BUG-07 | P0 · Kritis | `layanan_firestore.dart`, `penjualan_page.dart`, `catat_pembelian_page.dart` | **Ditemukan saat uji manual (Wi-Fi dimatikan):** tombol Simpan Penjualan berputar terus tanpa pesan, bahkan setelah 30 detik dan setelah Wi-Fi dinyalakan lagi. Setelah halaman di-refresh, penjualan itu **tidak tersimpan**, sehingga kasir harus mengulang tanpa pernah diberi tahu. Bila koneksi kembali di tengah proses, menekan Simpan lagi juga berisiko menggandakan penjualan & stok | (1) Batas waktu 15 detik lalu pesan jelas; (2) setiap isi keranjang memakai **id tetap**, server mengecek "sudah tersimpan?" sehingga simpan ulang tidak menggandakan (juga untuk Catat Pembelian); (3) Rules mengizinkan membaca dokumen yang belum ada. **Uji ulang:** tombol masih berputar (>1 menit, 49 error di Console) karena SDK web melempar jenis galat yang belum ditangkap → (4) semua jenis galat ditangkap di layanan, dan halaman selalu menghentikan loading | U14_BUG07 |
+| BUG-07 | P0 · Kritis | `layanan_firestore.dart`, `penjualan_page.dart`, `catat_pembelian_page.dart` | **Ditemukan saat uji manual (Wi-Fi dimatikan):** tombol Simpan Penjualan berputar terus tanpa pesan, bahkan setelah 30 detik dan setelah Wi-Fi dinyalakan lagi. Setelah halaman di-refresh, penjualan itu **tidak tersimpan**, sehingga kasir harus mengulang tanpa pernah diberi tahu. Bila koneksi kembali di tengah proses, menekan Simpan lagi juga berisiko menggandakan penjualan & stok | (1) Batas waktu 15 detik lalu pesan jelas; (2) setiap isi keranjang memakai **id tetap**, server mengecek "sudah tersimpan?" sehingga simpan ulang tidak menggandakan (juga untuk Catat Pembelian); (3) Rules mengizinkan membaca dokumen yang belum ada. **Uji ulang:** tombol masih berputar (>1 menit, 49 error di Console) karena SDK web melempar jenis galat yang belum ditangkap → (4) semua jenis galat ditangkap di layanan, dan halaman selalu menghentikan loading | Selesai — diuji ulang dengan Wi-Fi mati (bukti di bawah) |
 | BUG-03 | P2 · Sedang | `resep_page.dart` | Bila data bahan gagal dimuat, satuan hilang tanpa pemberitahuan | Peringatan "Satuan bahan gagal dimuat" | Selesai (TC-09) |
 | BUG-04 | P2 · Sedang | `stok_bahan_page.dart` | Pesan "Tidak ada bahan yang cocok" tidak menyediakan aksi pemulihan | Tombol **Reset Filter** di pesan kosong | Selesai |
 | BUG-05 | P1 · Tinggi | Hosting (cache browser) | Setelah deploy, browser biasa masih menampilkan versi lama (ditemukan saat uji Minggu 12–13); sementara memakai jendela Incognito | Diatur saat build & deploy produksi | Ditunda ke Minggu 15 |
-| BUG-06 | P2 · Sedang | Data Firestore `penjualan` | 2 transaksi Es Teh Melon tersimpan saat menu belum punya resep → biaya bahan Rp 0, laba kotor terlalu besar | Aturan Tahap A3 mencegah kasus baru; dua transaksi lama dihapus lewat Laporan | U14_BUG06 |
+| BUG-06 | P2 · Sedang | Data Firestore `penjualan` | 2 transaksi Es Teh Melon tersimpan saat menu belum punya resep → biaya bahan Rp 0, laba kotor terlalu besar | Aturan Tahap A3 mencegah kasus baru; dua transaksi lama dihapus lewat Laporan | Selesai — kedua transaksi sudah dihapus lewat Laporan |
 
 Prioritas: **P0** aplikasi tidak bisa dipakai / data hilang · **P1** fitur utama terganggu · **P2** mengganggu tetapi ada jalan lain.
 
@@ -550,6 +550,15 @@ Prioritas: **P0** aplikasi tidak bisa dipakai / data hilang · **P1** fitur utam
 Sebelum perbaikan BUG-07: tombol **Simpan Penjualan** terus berputar tanpa pesan.
 
 ![Offline saat simpan — sebelum perbaikan](screenshots/m14-offline-simpan.png)
+
+Sesudah perbaikan BUG-07 (versi online):
+
+| Wi-Fi mati → Simpan | Wi-Fi nyala → Simpan lagi |
+|---|---|
+| ![Pesan galat saat offline](screenshots/m14-offline-sesudah.png) | ![Tersimpan sekali setelah online](screenshots/m14-online-simpan-ulang.png) |
+
+Pesan merah muncul, keranjang tidak hilang, dan setelah koneksi kembali penjualan tersimpan
+satu kali (Laporan: 1 gelas, Rp 5.000).
 
 ## Pengembangan Skripsi — Tahap A (Iterasi 1)
 
