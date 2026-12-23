@@ -49,7 +49,7 @@ void main() {
     test(
       'Akun baru yang login pertama kali tercatat sebagai karyawan',
       () async {
-        final l = LayananMemori();
+        final l = LayananMemori(profilAwal: false);
         await l.simpanPenggunaSaatLogin(uid: 'uji-1', email: 'baru@esteh.id');
         final saya = await l.streamPenggunaSaya().first;
         expect(saya!.peran, peranKaryawan);

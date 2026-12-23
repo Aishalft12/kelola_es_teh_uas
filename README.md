@@ -1,17 +1,47 @@
 # Aplikasi Es Teh
 
-Aplikasi Penjualan dan Persediaan Bahan Baku UMKM Es Teh
+Aplikasi penjualan dan persediaan bahan baku untuk UMKM es teh. Kasir mencatat penjualan,
+stok bahan berkurang otomatis sesuai resep, karyawan mengajukan bahan yang perlu dibeli,
+dan pemilik memantau laba serta memutuskan permintaan dari satu dashboard.
+
 Mata Kuliah: Mobile and Web Application Development
 
 ## Aplikasi Online
 
-Versi web aplikasi dapat dibuka di **https://es-teh-23010550012.web.app** (Firebase Hosting).
+**https://es-teh-23010550012.web.app** (Flutter Web di Firebase Hosting, bisa dibuka di HP dan laptop)
 
-Cara memperbarui versi online setelah kode diubah:
+| Peran | Email | Password |
+|---|---|---|
+| Pemilik | `rina@esteh.id` | `esteh123` |
+| Karyawan | `karyawan@esteh.id` | `esteh123` |
 
+## Panduan Penggunaan
+
+### Pemilik
+1. **Menu** — lihat menu & resep (takaran + satuan), tambah menu baru. Tombol **Mulai Catat Penjualan** membuka kasir.
+2. **Penjualan** — pilih jumlah, tingkat gula, dan cara bayar (Tunai/QRIS), lalu **Simpan**. Stok bahan langsung berkurang.
+3. **Stok** — cari bahan, saring status Aman/Menipis/Habis, dan **Catat Pembelian** (stok bertambah, harga rata-rata tertimbang diperbarui).
+4. **Laporan** — total penjualan semua kasir (Tunai/QRIS), laba kotor, menu terlaris, ubah/hapus penjualan sendiri.
+5. **Bisnis** — dashboard KPI dan **Perlu Keputusan**: setujui atau tolak (wajib alasan) permintaan bahan dari karyawan.
+
+### Karyawan
+1. **Penjualan** — mencatat penjualan seperti pemilik.
+2. **Stok** — melihat stok; bila ada yang menipis, tekan **Ajukan Permintaan Bahan**.
+3. **Permintaan** — melihat status permintaan (Menunggu / Disetujui / Ditolak + alasan).
+
+### Menjadikan akun sebagai Pemilik
+Akun baru (tab **Daftar**) selalu menjadi **karyawan**. Pemilik ditetapkan secara sadar lewat
+Firebase Console: **Firestore Database → users → dokumen akun → field `peran` → ubah menjadi `pemilik`**.
+Dari aplikasi, peran tidak bisa diubah (dijaga Security Rules).
+
+### Menjalankan & menerbitkan
 ```powershell
-flutter build web --release
-firebase deploy --only hosting
+flutter pub get
+flutter analyze
+flutter test
+flutter run -d chrome            # coba lokal
+flutter build web --release      # build produksi
+firebase deploy --only "hosting,firestore:rules"
 ```
 
 ## Identitas
@@ -560,6 +590,63 @@ Sesudah perbaikan BUG-07 (versi online):
 Pesan merah muncul, keranjang tidak hilang, dan setelah koneksi kembali penjualan tersimpan
 satu kali (Laporan: 1 gelas, Rp 5.000).
 
+## Multi-Role, Dashboard Bisnis & Deploy (Minggu 15)
+
+### Peran
+
+| | Pemilik | Karyawan |
+|---|---|---|
+| Tab | Menu, Penjualan, Stok, Laporan, **Bisnis** | Penjualan, Stok, **Permintaan** |
+| Catat penjualan | Ya | Ya |
+| Catat pembelian (stok + harga rata-rata) | Ya | Tidak — mengajukan permintaan |
+| Laporan | Semua kasir | — |
+| Permintaan bahan | Memutuskan (setujui / tolak + alasan) | Mengajukan & melihat status |
+| Ubah menu & resep | Ya | Tidak |
+
+### Alur dua aktor: Permintaan Bahan
+
+Karyawan melihat stok **Menipis** → **Ajukan Permintaan** (bahan, jumlah, catatan) → status **Menunggu**
+→ Pemilik membuka **Bisnis → Perlu Keputusan** → **Setujui** (lalu dapat langsung *Catat Pembelian*) atau
+**Tolak** dengan alasan ≥ 5 karakter → Karyawan melihat **Disetujui / Ditolak + alasan** di tab Permintaan.
+
+Collection baru `permintaan`: `id_pengguna`, `nama_pengaju`, `id_bahan`, `nama_bahan`, `satuan`, `jumlah`,
+`catatan`, `status` (Menunggu/Disetujui/Ditolak), `alasan`, `dibuat_pada`, `diputus_pada`, `id_pemutus`.
+
+### RBAC tiga lapis
+
+1. **Tampilan** — `HalamanUtama` membaca `users/{uid}.peran` dan hanya menampilkan tab milik peran itu
+   (peran kosong/tidak dikenal = karyawan).
+2. **Layanan** — aksi divalidasi di layanan (mis. menolak wajib beralasan, keputusan hanya sekali).
+3. **Firestore Rules** — fungsi `adalahPemilikUsaha()` membaca peran dari `users/{uid}`:
+   - `menu` & `pembelian` hanya pemilik; karyawan hanya boleh mengubah field `stok` di `bahan`;
+   - penjualan semua kasir hanya dibaca pemilik;
+   - `permintaan` dibuat atas nama sendiri berstatus Menunggu, diputus hanya oleh pemilik;
+   - `peran` tidak bisa diubah dari aplikasi (anti *privilege escalation*).
+
+### Dashboard Bisnis (`hitungMetrikBisnis`, fungsi murni)
+
+| KPI | Rumus |
+|---|---|
+| Penjualan hari ini | Σ total penjualan hari ini (semua kasir) |
+| Laba kotor hari ini | Σ (total − biaya bahan) hari ini |
+| Transaksi hari ini | jumlah transaksi (dan gelas) hari ini |
+| Bahan perlu dibeli | jumlah bahan berstatus Menipis/Habis |
+| Permintaan menunggu | jumlah permintaan berstatus Menunggu |
+| Tingkat persetujuan | Disetujui ÷ (Disetujui + Ditolak) × 100% |
+| Menu terlaris (7 hari) | peringkat gelas per menu |
+| Penjualan per kasir (7 hari) | peringkat rupiah per pengguna |
+
+### Deploy
+
+`firebase.json` memakai `public: build/web` dan *rewrite* semua alamat ke `/index.html` (refresh tidak 404).
+Rules dan web diterbitkan bersama: `firebase deploy --only "hosting,firestore:rules"`.
+
+### Bukti
+
+| Pemilik — Dashboard Bisnis | Pemilik — Persetujuan | Karyawan — Permintaan |
+|---|---|---|
+| ![Dashboard](screenshots/m15-dashboard.png) | ![Persetujuan](screenshots/m15-persetujuan.png) | ![Permintaan karyawan](screenshots/m15-karyawan.png) |
+
 ## Pengembangan Skripsi — Tahap A (Iterasi 1)
 
 Perbaikan kecil yang aturannya sudah pasti dari Bab I. Setiap poin diuji lalu di-push terpisah.
@@ -668,7 +755,7 @@ Gula: stok 2.000 gram @ Rp 15/gram. Beli 1 kemasan (1.000 gram) seharga Rp 14.00
 | Poin | Perubahan | Status |
 |---|---|---|
 | B5 | Field `peran` (`pemilik` / `karyawan`) di `users`; akun baru selalu karyawan; peran tidak bisa diubah oleh pemilik akun sendiri (Security Rules) | Selesai |
-| B6 | Menu per peran: karyawan hanya Penjualan dan Stok | Belum |
+| B6 | Menu per peran: karyawan hanya Penjualan, Stok, dan Permintaan; Rules RBAC | Selesai (bersama Minggu 15) |
 | B7 | Tab Daftar dihapus, diganti Tambah Karyawan di akun pemilik | Belum |
 
 ### B5 — Field peran
@@ -713,6 +800,10 @@ lib/
 │   ├── penjualan_page.dart        # Halaman 2: Penjualan
 │   ├── stok_bahan_page.dart       # Halaman 3: Stok Bahan (+ cari, filter, grid — Minggu 13)
 │   ├── catat_pembelian_page.dart  # Form Catat Pembelian (Tahap C)
+│   ├── dashboard_page.dart        # Dashboard Bisnis pemilik (Minggu 15)
+│   ├── persetujuan_page.dart      # Pemilik: setujui/tolak permintaan (Minggu 15)
+│   ├── permintaan_page.dart       # Karyawan: riwayat permintaan (Minggu 15)
+│   ├── ajukan_permintaan_page.dart # Karyawan: form ajukan bahan (Minggu 15)
 │   ├── laporan_page.dart          # Halaman 4: Laporan
 │   └── resep_page.dart            # Halaman turunan: Resep per menu
 ├── utils/
@@ -801,7 +892,12 @@ saat mencari, filter + kata kunci tidak cocok + Reset, tanpa data, grid 2 kolom 
 File: `test/pengujian_skenario_test.dart` — 10 kasus (TC-01 s.d. TC-10): input benar, input salah,
 data kosong, serta koneksi gagal saat memuat (Coba Lagi) dan saat menyimpan.
 
-Total: **83 tes** (`flutter test`), termasuk tes Tahap A1 (satuan resep), A2 (metode bayar), A3 (menu tanpa resep), C (catat pembelian & harga rata-rata), B5 (peran pengguna), Minggu 13 (pencarian & filter), dan Minggu 14 (empat kondisi uji).
+### Tes Multi-Role (Minggu 15)
+File: `test/multi_role_test.dart` — 7 kasus: KPI dashboard, tingkat persetujuan kosong, validasi
+permintaan & alasan, aturan keputusan di layanan, tab karyawan, tab pemilik, dan alur
+Karyawan → Pemilik → Karyawan (ajukan, tolak beralasan, karyawan melihat alasan).
+
+Total: **90 tes** (`flutter test`), termasuk tes Tahap A1 (satuan resep), A2 (metode bayar), A3 (menu tanpa resep), C (catat pembelian & harga rata-rata), B5 (peran pengguna), Minggu 13 (pencarian & filter), Minggu 14 (empat kondisi uji), dan Minggu 15 (multi-role).
 
 ## Style Guide
 
