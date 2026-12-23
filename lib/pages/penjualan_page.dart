@@ -110,7 +110,8 @@ class _PenjualanPageState extends State<PenjualanPage> {
     // Satu tombol, dua tujuan.
     // Tambah: cek stok (B3), kurangi stok (B1), catat penjualan (B2).
     // Ubah: stok penjualan lama dikembalikan dulu, baru keranjang baru dicek.
-    final HasilSimpan hasil;
+    HasilSimpan hasil;
+    try {
     if (_modeUbah) {
       hasil = await layanan.ubahPenjualan(
         idPenjualan: widget.penjualanAwal!.id,
@@ -127,6 +128,10 @@ class _PenjualanPageState extends State<PenjualanPage> {
         metodeBayar: _metodeBayar,
         idPenjualan: _idUntukIsiSekarang(),
       );
+    }
+    } catch (_) {
+      // Minggu 14 (BUG-07): apa pun yang terjadi, tombol tidak boleh menggantung
+      hasil = const HasilSimpan(false, pesanTidakTerhubung);
     }
     if (!mounted) return;
 

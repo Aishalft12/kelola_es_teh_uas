@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 import '../data/data_simulasi.dart';
 import 'layanan_es_teh.dart';
@@ -273,6 +274,11 @@ class LayananFirestore implements LayananEsTeh {
       return const HasilSimpan(false, pesanBatasWaktu);
     } on FirebaseException catch (e) {
       return HasilSimpan(false, pesanGagalFirestore(e.code));
+    } catch (e) {
+      // Minggu 14 (BUG-07): galat lain dari SDK web saat jaringan putus
+      // tidak boleh lolos — kalau lolos, tombol Simpan berputar selamanya.
+      debugPrint('Galat tak terduga saat menyimpan: $e');
+      return const HasilSimpan(false, pesanTidakTerhubung);
     }
   }
 
@@ -370,6 +376,11 @@ class LayananFirestore implements LayananEsTeh {
       return const HasilSimpan(false, pesanBatasWaktu);
     } on FirebaseException catch (e) {
       return HasilSimpan(false, pesanGagalFirestore(e.code));
+    } catch (e) {
+      // Minggu 14 (BUG-07): galat lain dari SDK web saat jaringan putus
+      // tidak boleh lolos — kalau lolos, tombol Simpan berputar selamanya.
+      debugPrint('Galat tak terduga saat menyimpan: $e');
+      return const HasilSimpan(false, pesanTidakTerhubung);
     }
   }
 
@@ -430,6 +441,11 @@ class LayananFirestore implements LayananEsTeh {
       return const HasilSimpan(false, pesanBatasWaktu);
     } on FirebaseException catch (e) {
       return HasilSimpan(false, pesanGagalFirestore(e.code));
+    } catch (e) {
+      // Minggu 14 (BUG-07): galat lain dari SDK web saat jaringan putus
+      // tidak boleh lolos — kalau lolos, tombol Simpan berputar selamanya.
+      debugPrint('Galat tak terduga saat menyimpan: $e');
+      return const HasilSimpan(false, pesanTidakTerhubung);
     }
   }
 
@@ -510,6 +526,11 @@ class LayananFirestore implements LayananEsTeh {
       return const HasilSimpan(false, pesanBatasWaktu);
     } on FirebaseException catch (e) {
       return HasilSimpan(false, pesanGagalFirestore(e.code));
+    } catch (e) {
+      // Minggu 14 (BUG-07): galat lain dari SDK web saat jaringan putus
+      // tidak boleh lolos — kalau lolos, tombol Simpan berputar selamanya.
+      debugPrint('Galat tak terduga saat menyimpan: $e');
+      return const HasilSimpan(false, pesanTidakTerhubung);
     }
   }
 }

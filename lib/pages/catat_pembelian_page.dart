@@ -75,12 +75,19 @@ class _CatatPembelianPageState extends State<CatatPembelianPage> {
       _idPercobaan = buatIdAcak();
     }
 
-    final hasil = await LayananScope.of(context).catatPembelian(
-      idBahan: bahan.id,
-      jumlahBeli: jumlah,
-      hargaTotal: harga,
-      idPembelian: _idPercobaan,
-    );
+    final layanan = LayananScope.of(context);
+    HasilSimpan hasil;
+    try {
+      hasil = await layanan.catatPembelian(
+        idBahan: bahan.id,
+        jumlahBeli: jumlah,
+        hargaTotal: harga,
+        idPembelian: _idPercobaan,
+      );
+    } catch (_) {
+      // Minggu 14 (BUG-07): tombol tidak boleh menggantung
+      hasil = const HasilSimpan(false, pesanTidakTerhubung);
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
